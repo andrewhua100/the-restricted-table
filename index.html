@@ -1,0 +1,2116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Restricted Table &mdash; a field index of conditions and their diets</title>
+<meta name="description" content="A field index of medical conditions that require dietary restriction, with symptoms and foods to avoid or favor for each.">
+<style>
+/* ==========================================================================
+   The Restricted Table — shared stylesheet
+   A field-index of conditions that rewrite the plate.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root{
+  --paper: #eceee2;
+  --card: #fbfaf4;
+  --ink: #1e2a28;
+  --ink-soft: #52625c;
+  --ink-faint: #8a9189;
+  --rule: #c9c4ab;
+  --rule-soft: #dcd8c4;
+
+  --met: #2f6e6a;   /* metabolic — teal */
+  --gi:  #5c7a3f;   /* gastrointestinal — olive */
+  --alg: #b4442e;   /* allergy & immune — rust */
+  --org: #5b4b8a;   /* organ-specific — plum */
+  --cvd: #b0842e;   /* cardiovascular — ochre */
+
+  --avoid: #a8402c;
+  --safe: #4f6e37;
+
+  --radius: 3px;
+  --max: 1180px;
+}
+
+*{ box-sizing: border-box; }
+html{ scroll-behavior: smooth; }
+
+body{
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* subtle paper grain via layered gradients */
+body{
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(30,42,40,0.035) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+a{ color: inherit; }
+
+.wrap{
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+h1,h2,h3,.display{
+  font-family: 'Fraunces', serif;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.eyebrow{
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+/* ---------- header ---------- */
+.site-header{
+  border-bottom: 1px solid var(--rule);
+  padding: 22px 0;
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  z-index: 20;
+}
+.site-header .wrap{
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+}
+.wordmark{
+  font-family: 'Fraunces', serif;
+  font-size: 22px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.wordmark em{
+  font-style: italic;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.site-tagline{
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: var(--ink-soft);
+  text-align: right;
+  line-height: 1.4;
+  display: none;
+}
+@media (min-width: 720px){
+  .site-tagline{ display: block; }
+}
+
+/* ---------- hero / intro ---------- */
+.hero{
+  padding: 64px 0 40px;
+  border-bottom: 1px solid var(--rule);
+}
+.hero .kicker{
+  margin-bottom: 18px;
+}
+.hero h1{
+  font-size: clamp(34px, 5.2vw, 58px);
+  line-height: 1.05;
+  max-width: 15ch;
+}
+.hero h1 .ital{ font-style: italic; font-weight: 500; color: var(--gi); }
+.hero p.lede{
+  max-width: 56ch;
+  font-size: 17px;
+  color: var(--ink-soft);
+  margin-top: 20px;
+}
+.hero .disclaimer{
+  margin-top: 26px;
+  font-size: 13px;
+  color: var(--ink-faint);
+  border-left: 2px solid var(--rule);
+  padding-left: 12px;
+  max-width: 56ch;
+}
+
+/* ---------- legend / filters ---------- */
+.legend{
+  padding: 22px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.legend-row{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.legend .legend-label{
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: var(--ink-faint);
+  margin-right: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.chip{
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12.5px;
+  border: 1px solid var(--rule);
+  background: var(--card);
+  color: var(--ink-soft);
+  padding: 7px 14px 7px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+.chip .dot{
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--dot, var(--ink-faint));
+}
+.chip:hover{ border-color: var(--dot, var(--ink)); color: var(--ink); }
+.chip.active{
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.chip.active .dot{ background: var(--paper); }
+
+/* ---------- catalog grid ---------- */
+.catalog{
+  padding: 44px 0 90px;
+}
+.cat-group{ margin-bottom: 46px; }
+.cat-group:last-child{ margin-bottom: 0; }
+.cat-heading{
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--rule-soft);
+}
+.cat-heading .swatch{
+  width: 10px; height: 10px;
+  background: var(--dot);
+  flex: none;
+}
+.cat-heading h2{
+  font-size: 20px;
+  font-weight: 500;
+}
+.cat-heading .count{
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+.grid{
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1px;
+  background: var(--rule-soft);
+  border: 1px solid var(--rule-soft);
+}
+.card{
+  background: var(--card);
+  padding: 22px 22px 20px;
+  text-decoration: none;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 178px;
+  position: relative;
+  transition: background .15s ease;
+}
+.card:hover{ background: #fff; }
+.card:hover .card-name{ color: var(--dot); }
+.card .code{
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11.5px;
+  color: var(--dot);
+  letter-spacing: 0.06em;
+}
+.card-name{
+  font-family: 'Fraunces', serif;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.2;
+  transition: color .15s ease;
+}
+.card .classification{
+  font-size: 12.5px;
+  color: var(--ink-faint);
+  font-style: italic;
+}
+.card .restricts{
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule-soft);
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.card .restricts b{
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.hidden{ display: none !important; }
+
+/* ---------- footer ---------- */
+.site-footer{
+  border-top: 1px solid var(--rule);
+  padding: 30px 0 50px;
+}
+.site-footer p{
+  font-size: 13px;
+  color: var(--ink-faint);
+  max-width: 62ch;
+  margin: 0 0 8px;
+}
+.site-footer a{ color: var(--ink-soft); }
+
+/* ==========================================================================
+   Disease / condition page
+   ========================================================================== */
+
+.back-link{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  text-decoration: none;
+  padding: 20px 0;
+}
+.back-link:hover{ color: var(--ink); }
+
+.record{
+  border-top: 3px solid var(--accent);
+  background: var(--card);
+  border-left: 1px solid var(--rule-soft);
+  border-right: 1px solid var(--rule-soft);
+  border-bottom: 1px solid var(--rule-soft);
+}
+.record-header{
+  padding: 40px 40px 30px;
+  border-bottom: 1px dashed var(--rule);
+}
+.record-header .code{
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+}
+.record-header h1{
+  font-size: clamp(30px, 4.6vw, 46px);
+  margin-top: 10px;
+  line-height: 1.05;
+}
+.record-header .classification{
+  margin-top: 12px;
+  font-style: italic;
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.record-body{ padding: 36px 40px 44px; }
+.record-body section{ margin-bottom: 38px; }
+.record-body section:last-child{ margin-bottom: 0; }
+
+.section-label{
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: 14px;
+  display: block;
+}
+
+.overview-text{
+  font-size: 17.5px;
+  line-height: 1.65;
+  max-width: 68ch;
+  color: var(--ink);
+}
+
+.symptom-list{
+  list-style: none;
+  margin: 0; padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px 20px;
+}
+.symptom-list li{
+  padding-left: 18px;
+  position: relative;
+  font-size: 14.5px;
+  color: var(--ink);
+}
+.symptom-list li::before{
+  content: '';
+  position: absolute;
+  left: 0; top: 8px;
+  width: 6px; height: 6px;
+  background: var(--accent);
+}
+
+.food-cols{
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 22px;
+}
+@media (min-width: 680px){
+  .food-cols{ grid-template-columns: 1fr 1fr; }
+}
+.food-col{
+  border: 1px solid var(--rule-soft);
+  padding: 20px 22px;
+  background: #fff;
+}
+.food-col.avoid{ border-top: 2px solid var(--avoid); }
+.food-col.safe{ border-top: 2px solid var(--safe); }
+.food-col h3{
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 500;
+  margin-bottom: 14px;
+}
+.food-col.avoid h3{ color: var(--avoid); }
+.food-col.safe h3{ color: var(--safe); }
+.food-col ul{
+  margin: 0; padding: 0;
+  list-style: none;
+}
+.food-col li{
+  font-size: 14.5px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule-soft);
+}
+.food-col li:last-child{ border-bottom: none; }
+
+.tip-box{
+  background: var(--paper);
+  border-left: 3px solid var(--accent);
+  padding: 18px 22px;
+  font-size: 14.5px;
+  color: var(--ink-soft);
+  max-width: 68ch;
+}
+.tip-box b{ color: var(--ink); }
+
+.related{
+  padding-top: 6px;
+}
+.related-links{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.related-links a{
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  border: 1px solid var(--rule);
+  padding: 6px 12px;
+  text-decoration: none;
+  color: var(--ink-soft);
+}
+.related-links a:hover{ border-color: var(--accent); color: var(--accent); }
+
+.record-footer{
+  padding: 20px 40px 32px;
+  border-top: 1px solid var(--rule-soft);
+  font-size: 12.5px;
+  color: var(--ink-faint);
+}
+
+@media (max-width: 560px){
+  .wrap{ padding: 0 18px; }
+  .record-header, .record-body, .record-footer{ padding-left: 22px; padding-right: 22px; }
+}
+
+/* ==========================================================================
+   Simple hover polish (no JS required)
+   ========================================================================== */
+
+.wordmark{ transition: opacity .15s ease; }
+.wordmark:hover{ opacity: .7; }
+
+.card{ transition: box-shadow .2s ease, background .15s ease, transform .15s ease; }
+.card:hover{
+  box-shadow: 0 14px 26px -18px rgba(30,42,40,.35);
+  transform: translateY(-2px);
+}
+
+.chip{ transition: border-color .15s ease, color .15s ease, background .15s ease; }
+
+.symptom-list li{ transition: color .15s ease; }
+.symptom-list li:hover{ color: var(--accent); }
+
+.food-col li{ transition: color .15s ease; }
+.food-col.avoid li:hover{ color: var(--avoid); }
+.food-col.safe li:hover{ color: var(--safe); }
+
+.tip-box{ transition: background .2s ease; }
+.tip-box:hover{ background: #fff; }
+
+
+/* ---------- single-file view routing ---------- */
+.view{ display:none; }
+.view.active{ display:block; }
+
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="wordmark" href="#">The Restricted <em>Table</em></a>
+    <div class="site-tagline">A field index of conditions<br>that rewrite the plate</div>
+  </div>
+</header>
+
+  <div class="view active" id="view-home">
+    <section class="hero">
+      <div class="wrap">
+        <div class="kicker eyebrow">19 entries &middot; 5 categories</div>
+        <h1>Some diagnoses come with <span class="ital">a new set of rules</span> for the plate.</h1>
+        <p class="lede">This index catalogs conditions that require restricting or eliminating certain foods: what each one is, how it presents, and which foods it takes off the table &mdash; and which it puts on.</p>
+        <p class="disclaimer">Educational reference only, not medical advice. Dietary needs vary by person, severity, and stage of disease &mdash; work with a physician or registered dietitian before changing your diet.</p>
+      </div>
+    </section>
+
+    <nav class="legend">
+      <div class="wrap legend-row">
+        <span class="legend-label">Filter</span>
+      <button class="chip active" data-cat="all" style="--dot:var(--ink)"><span class="dot"></span>All conditions</button>
+      <button class="chip" data-cat="MET" style="--dot:var(--met)"><span class="dot"></span>Metabolic</button>
+      <button class="chip" data-cat="GI" style="--dot:var(--gi)"><span class="dot"></span>Gastrointestinal</button>
+      <button class="chip" data-cat="ALG" style="--dot:var(--alg)"><span class="dot"></span>Allergy & Immune</button>
+      <button class="chip" data-cat="ORG" style="--dot:var(--org)"><span class="dot"></span>Organ-Specific</button>
+      <button class="chip" data-cat="CVD" style="--dot:var(--cvd)"><span class="dot"></span>Cardiovascular</button>
+      </div>
+    </nav>
+
+    <main class="catalog" id="catalog">
+      <div class="wrap">
+      <div class="cat-group" data-cat="MET">
+        <div class="cat-heading">
+          <span class="swatch" style="background:var(--met)"></span>
+          <h2>Metabolic</h2>
+          <span class="count">5 conditions</span>
+        </div>
+        <div class="grid">
+        <a class="card" href="#type-1-diabetes" style="--dot:var(--met)">
+          <span class="code">MET-01</span>
+          <span class="card-name">Type 1 Diabetes</span>
+          <span class="classification">Autoimmune · Insulin-dependent</span>
+          <span class="restricts"><b>Restricts:</b> Sugary sodas and juices, Refined white bread and pastries&hellip;</span>
+        </a>
+        <a class="card" href="#type-2-diabetes" style="--dot:var(--met)">
+          <span class="code">MET-02</span>
+          <span class="card-name">Type 2 Diabetes</span>
+          <span class="classification">Metabolic · Insulin resistance</span>
+          <span class="restricts"><b>Restricts:</b> Sugar-sweetened beverages, Refined carbohydrates and white flour products&hellip;</span>
+        </a>
+        <a class="card" href="#pku" style="--dot:var(--met)">
+          <span class="code">MET-03</span>
+          <span class="card-name">Phenylketonuria (PKU)</span>
+          <span class="classification">Genetic · Amino acid metabolism disorder</span>
+          <span class="restricts"><b>Restricts:</b> Meat, poultry, fish, and eggs, Dairy products&hellip;</span>
+        </a>
+        <a class="card" href="#gout" style="--dot:var(--met)">
+          <span class="code">MET-04</span>
+          <span class="card-name">Gout</span>
+          <span class="classification">Metabolic · Uric acid crystal disorder</span>
+          <span class="restricts"><b>Restricts:</b> Organ meats (liver, kidney), Red meat and game meats&hellip;</span>
+        </a>
+        <a class="card" href="#hereditary-fructose-intolerance" style="--dot:var(--met)">
+          <span class="code">MET-05</span>
+          <span class="card-name">Hereditary Fructose Intolerance</span>
+          <span class="classification">Genetic · Enzyme deficiency</span>
+          <span class="restricts"><b>Restricts:</b> Table sugar (sucrose) and most fruit, High-fructose corn syrup&hellip;</span>
+        </a>
+        </div>
+      </div>
+      <div class="cat-group" data-cat="GI">
+        <div class="cat-heading">
+          <span class="swatch" style="background:var(--gi)"></span>
+          <h2>Gastrointestinal</h2>
+          <span class="count">5 conditions</span>
+        </div>
+        <div class="grid">
+        <a class="card" href="#celiac-disease" style="--dot:var(--gi)">
+          <span class="code">GI-01</span>
+          <span class="card-name">Celiac Disease</span>
+          <span class="classification">Autoimmune · Gluten-triggered enteropathy</span>
+          <span class="restricts"><b>Restricts:</b> Wheat, barley, and rye, Regular bread, pasta, and baked goods&hellip;</span>
+        </a>
+        <a class="card" href="#crohns-disease" style="--dot:var(--gi)">
+          <span class="code">GI-02</span>
+          <span class="card-name">Crohn&#x27;s Disease</span>
+          <span class="classification">Autoimmune · Inflammatory bowel disease</span>
+          <span class="restricts"><b>Restricts:</b> High-fiber raw vegetables during flares, Fatty or fried foods&hellip;</span>
+        </a>
+        <a class="card" href="#ulcerative-colitis" style="--dot:var(--gi)">
+          <span class="code">GI-03</span>
+          <span class="card-name">Ulcerative Colitis</span>
+          <span class="classification">Autoimmune · Inflammatory bowel disease</span>
+          <span class="restricts"><b>Restricts:</b> Raw, high-fiber vegetables during flares, Nuts and seeds during flares&hellip;</span>
+        </a>
+        <a class="card" href="#ibs" style="--dot:var(--gi)">
+          <span class="code">GI-04</span>
+          <span class="card-name">Irritable Bowel Syndrome</span>
+          <span class="classification">Functional · Gut-brain disorder</span>
+          <span class="restricts"><b>Restricts:</b> High-FODMAP foods (onion, garlic, wheat), Beans and lentils in large amounts&hellip;</span>
+        </a>
+        <a class="card" href="#gerd" style="--dot:var(--gi)">
+          <span class="code">GI-05</span>
+          <span class="card-name">GERD (Acid Reflux)</span>
+          <span class="classification">Digestive · Reflux disorder</span>
+          <span class="restricts"><b>Restricts:</b> Citrus fruits and tomato-based foods, Spicy and fried foods&hellip;</span>
+        </a>
+        </div>
+      </div>
+      <div class="cat-group" data-cat="ALG">
+        <div class="cat-heading">
+          <span class="swatch" style="background:var(--alg)"></span>
+          <h2>Allergy & Immune</h2>
+          <span class="count">4 conditions</span>
+        </div>
+        <div class="grid">
+        <a class="card" href="#peanut-tree-nut-allergy" style="--dot:var(--alg)">
+          <span class="code">ALG-01</span>
+          <span class="card-name">Peanut / Tree Nut Allergy</span>
+          <span class="classification">Immune · IgE-mediated food allergy</span>
+          <span class="restricts"><b>Restricts:</b> Peanuts and peanut oil, Tree nuts (almonds, cashews, walnuts, and others)&hellip;</span>
+        </a>
+        <a class="card" href="#lactose-intolerance" style="--dot:var(--alg)">
+          <span class="code">ALG-02</span>
+          <span class="card-name">Lactose Intolerance</span>
+          <span class="classification">Digestive · Enzyme deficiency</span>
+          <span class="restricts"><b>Restricts:</b> Milk, Soft cheeses and ice cream&hellip;</span>
+        </a>
+        <a class="card" href="#histamine-intolerance" style="--dot:var(--alg)">
+          <span class="code">ALG-03</span>
+          <span class="card-name">Histamine Intolerance</span>
+          <span class="classification">Metabolic · Enzyme-related sensitivity</span>
+          <span class="restricts"><b>Restricts:</b> Aged cheeses, Cured and processed meats&hellip;</span>
+        </a>
+        <a class="card" href="#eosinophilic-esophagitis" style="--dot:var(--alg)">
+          <span class="code">ALG-04</span>
+          <span class="card-name">Eosinophilic Esophagitis</span>
+          <span class="classification">Immune · Chronic inflammatory disorder</span>
+          <span class="restricts"><b>Restricts:</b> Dairy, Wheat&hellip;</span>
+        </a>
+        </div>
+      </div>
+      <div class="cat-group" data-cat="ORG">
+        <div class="cat-heading">
+          <span class="swatch" style="background:var(--org)"></span>
+          <h2>Organ-Specific</h2>
+          <span class="count">3 conditions</span>
+        </div>
+        <div class="grid">
+        <a class="card" href="#chronic-kidney-disease" style="--dot:var(--org)">
+          <span class="code">ORG-01</span>
+          <span class="card-name">Chronic Kidney Disease</span>
+          <span class="classification">Organ-specific · Progressive kidney impairment</span>
+          <span class="restricts"><b>Restricts:</b> High-potassium foods (bananas, potatoes, oranges), High-phosphorus foods (dairy, cola, processed foods)&hellip;</span>
+        </a>
+        <a class="card" href="#wilsons-disease" style="--dot:var(--org)">
+          <span class="code">ORG-02</span>
+          <span class="card-name">Wilson&#x27;s Disease</span>
+          <span class="classification">Genetic · Copper metabolism disorder</span>
+          <span class="restricts"><b>Restricts:</b> Liver and organ meats, Shellfish&hellip;</span>
+        </a>
+        <a class="card" href="#hemochromatosis" style="--dot:var(--org)">
+          <span class="code">ORG-03</span>
+          <span class="card-name">Hemochromatosis</span>
+          <span class="classification">Genetic · Iron overload disorder</span>
+          <span class="restricts"><b>Restricts:</b> Iron-fortified cereals and breads, Red meat in large amounts&hellip;</span>
+        </a>
+        </div>
+      </div>
+      <div class="cat-group" data-cat="CVD">
+        <div class="cat-heading">
+          <span class="swatch" style="background:var(--cvd)"></span>
+          <h2>Cardiovascular</h2>
+          <span class="count">2 conditions</span>
+        </div>
+        <div class="grid">
+        <a class="card" href="#hypertension" style="--dot:var(--cvd)">
+          <span class="code">CVD-01</span>
+          <span class="card-name">Hypertension</span>
+          <span class="classification">Cardiovascular · Blood pressure disorder</span>
+          <span class="restricts"><b>Restricts:</b> High-sodium processed and canned foods, Cured and deli meats&hellip;</span>
+        </a>
+        <a class="card" href="#hyperlipidemia" style="--dot:var(--cvd)">
+          <span class="code">CVD-02</span>
+          <span class="card-name">Hyperlipidemia</span>
+          <span class="classification">Cardiovascular · Lipid metabolism disorder</span>
+          <span class="restricts"><b>Restricts:</b> Saturated fats (fatty red meat, butter, fried foods), Trans fats in packaged baked goods&hellip;</span>
+        </a>
+        </div>
+      </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="view" id="view-type-1-diabetes">
+    <div class="wrap">
+      <a class="back-link" href="#">&larr; Back to the full index</a>
+    </div>
+    <div class="wrap">
+      <article class="record" style="--accent:var(--met)">
+        <div class="record-header">
+          <span class="code">MET-01 &middot; Metabolic</span>
+          <h1>Type 1 Diabetes</h1>
+          <p class="classification">Autoimmune · Insulin-dependent</p>
+        </div>
+        <div class="record-body">
+          <section class="overview">
+            <span class="section-label">Overview</span>
+            <p class="overview-text">The immune system destroys insulin-producing cells in the pancreas, leaving the body unable to move sugar from the blood into cells. Without insulin therapy, blood sugar rises to dangerous levels.</p>
+          </section>
+
+          <section class="symptoms">
+            <span class="section-label">Common symptoms</span>
+            <ul class="symptom-list">
+          <li>Frequent urination</li>
+          <li>Excessive thirst</li>
+          <li>Unexplained weight loss</li>
+          <li>Fatigue</li>
+          <li>Blurred vision</li>
+          <li>Slow-healing wounds</li>
+            </ul>
+          </section>
+
+          <section class="foods">
+            <span class="section-label">On &amp; off the plate</span>
+            <div class="food-cols">
+              <div class="food-col avoid">
+                <h3>Foods to avoid</h3>
+                <ul>
+          <li>Sugary sodas and juices</li>
+          <li>Refined white bread and pastries</li>
+          <li>Candy and sweetened desserts</li>
+          <li>Large unpaired portions of white rice or pasta</li>
+                </ul>
+              </div>
+              <div class="food-col safe">
+                <h3>Generally recommended</h3>
+                <ul>
+          <li>High-fiber vegetables</li>
+          <li>Whole grains paired with protein</li>
+          <li>Lean proteins (fish, poultry, legumes)</li>
+          <li>Consistent carbohydrate portions timed with insulin</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="tip">
+            <span class="section-label">Management note</span>
+            <div class="tip-box">Management centers on matching carbohydrate intake to insulin dosing rather than eliminating any single food outright; a registered dietitian typically builds a personalized carb-counting plan.</div>
+          </section>
+
+        <section class="related">
+          <span class="section-label">Related in Metabolic</span>
+          <div class="related-links">
+            <a href="#type-2-diabetes">Type 2 Diabetes</a>
+            <a href="#pku">Phenylketonuria (PKU)</a>
+            <a href="#gout">Gout</a>
+            <a href="#hereditary-fructose-intolerance">Hereditary Fructose Intolerance</a>
+          </div>
+        </section>
+        </div>
+        <div class="record-footer">
+          Reference entry only &mdash; always confirm dietary changes with a physician or registered dietitian familiar with your case.
+        </div>
+      </article>
+    </div>
+  </div>
+  <div class="view" id="view-type-2-diabetes">
+    <div class="wrap">
+      <a class="back-link" href="#">&larr; Back to the full index</a>
+    </div>
+    <div class="wrap">
+      <article class="record" style="--accent:var(--met)">
+        <div class="record-header">
+          <span class="code">MET-02 &middot; Metabolic</span>
+          <h1>Type 2 Diabetes</h1>
+          <p class="classification">Metabolic · Insulin resistance</p>
+        </div>
+        <div class="record-body">
+          <section class="overview">
+            <span class="section-label">Overview</span>
+            <p class="overview-text">Cells become resistant to insulin&#x27;s effects, so sugar builds up in the bloodstream. It&#x27;s often linked to weight, activity level, and genetics, and can sometimes be managed through diet alone.</p>
+          </section>
+
+          <section class="symptoms">
+            <span class="section-label">Common symptoms</span>
+            <ul class="symptom-list">
+          <li>Increased thirst and hunger</li>
+          <li>Frequent urination</li>
+          <li>Fatigue</li>
+          <li>Numbness or tingling in hands and feet</li>
+          <li>Slow-healing sores</li>
+          <li>Darkened patches of skin</li>
+            </ul>
+          </section>
+
+          <section class="foods">
+            <span class="section-label">On &amp; off the plate</span>
+            <div class="food-cols">
+              <div class="food-col avoid">
+                <h3>Foods to avoid</h3>
+                <ul>
+          <li>Sugar-sweetened beverages</li>
+          <li>Refined carbohydrates and white flour products</li>
+          <li>Fried foods and trans fats</li>
+          <li>Processed meats high in sodium</li>
+                </ul>
+              </div>
+              <div class="food-col safe">
+                <h3>Generally recommended</h3>
+                <ul>
+          <li>Non-starchy vegetables</li>
+          <li>Whole grains (oats, quinoa, brown rice)</li>
+          <li>Healthy fats (olive oil, avocado, nuts)</li>
+          <li>Fiber-rich legumes</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="tip">
+            <span class="section-label">Management note</span>
+            <div class="tip-box">A consistent, lower-glycemic eating pattern helps smooth blood sugar swings more than avoiding any single &#x27;forbidden&#x27; food.</div>
+          </section>
+
+        <section class="related">
+          <span class="section-label">Related in Metabolic</span>
+          <div class="related-links">
+            <a href="#type-1-diabetes">Type 1 Diabetes</a>
+            <a href="#pku">Phenylketonuria (PKU)</a>
+            <a href="#gout">Gout</a>
+            <a href="#hereditary-fructose-intolerance">Hereditary Fructose Intolerance</a>
+          </div>
+        </section>
+        </div>
+        <div class="record-footer">
+          Reference entry only &mdash; always confirm dietary changes with a physician or registered dietitian familiar with your case.
+        </div>
+      </article>
+    </div>
+  </div>
+  <div class="view" id="view-pku">
+    <div class="wrap">
+      <a class="back-link" href="#">&larr; Back to the full index</a>
+    </div>
+    <div class="wrap">
+      <article class="record" style="--accent:var(--met)">
+        <div class="record-header">
+          <span class="code">MET-03 &middot; Metabolic</span>
+          <h1>Phenylketonuria (PKU)</h1>
+          <p class="classification">Genetic · Amino acid metabolism disorder</p>
+        </div>
+        <div class="record-body">
+          <section class="overview">
+            <span class="section-label">Overview</span>
+            <p class="overview-text">An inherited enzyme deficiency prevents the body from breaking down phenylalanine, an amino acid found in protein. It builds up and can cause serious neurological damage if untreated, especially in infancy.</p>
+          </section>
+
+          <section class="symptoms">
+            <span class="section-label">Common symptoms</span>
+            <ul class="symptom-list">
+          <li>Developmental delays if untreated</li>
+          <li>Intellectual disability if untreated</li>
+          <li>Seizures</li>
+          <li>Musty odor to breath, skin, or urine</li>
+          <li>Skin rashes</li>
+          <li>Behavioral or psychiatric symptoms</li>
+            </ul>
+          </section>
+
+          <section class="foods">
+            <span class="section-label">On &amp; off the plate</span>
+            <div class="food-cols">
+              <div class="food-col avoid">
+                <h3>Foods to avoid</h3>
+                <ul>
+          <li>Meat, poultry, fish, and eggs</li>
+          <li>Dairy products</li>
+          <li>Nuts and legumes</li>
+          <li>Aspartame-sweetened products</li>
+                </ul>
+              </div>
+              <div class="food-col safe">
+                <h3>Generally recommended</h3>
+                <ul>
+          <li>Specialized low-protein medical foods</li>
+          <li>Phenylalanine-free formula</li>
+          <li>Fruits and vegetables in measured amounts</li>
+          <li>Foods specifically labeled low-phenylalanine</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="tip">
+            <span class="section-label">Management note</span>
+            <div class="tip-box">This is one of the strictest lifelong diets in medicine; phenylalanine intake is measured precisely by a metabolic dietitian, often in milligrams per day.</div>
+          </section>
+
+        <section class="related">
+          <span class="section-label">Related in Metabolic</span>
+          <div class="related-links">
+            <a href="#type-1-diabetes">Type 1 Diabetes</a>
+            <a href="#type-2-diabetes">Type 2 Diabetes</a>
+            <a href="#gout">Gout</a>
+            <a href="#hereditary-fructose-intolerance">Hereditary Fructose Intolerance</a>
+          </div>
+        </section>
+        </div>
+        <div class="record-footer">
+          Reference entry only &mdash; always confirm dietary changes with a physician or registered dietitian familiar with your case.
+        </div>
+      </article>
+    </div>
+  </div>
+  <div class="view" id="view-gout">
+    <div class="wrap">
+      <a class="back-link" href="#">&larr; Back to the full index</a>
+    </div>
+    <div class="wrap">
+      <article class="record" style="--accent:var(--met)">
+        <div class="record-header">
+          <span class="code">MET-04 &middot; Metabolic</span>
+          <h1>Gout</h1>
+          <p class="classification">Metabolic · Uric acid crystal disorder</p>
+        </div>
+        <div class="record-body">
+          <section class="overview">
+            <span class="section-label">Overview</span>
+            <p class="overview-text">Excess uric acid in the blood forms sharp crystals in the joints, most classically the big toe, causing sudden, intense inflammation and pain.</p>
+          </section>
+
+          <section class="symptoms">
+            <span class="section-label">Common symptoms</span>
+            <ul class="symptom-list">
+          <li>Sudden, severe joint pain, often the big toe</li>
+          <li>Swelling and redness</li>
+          <li>Warmth in the affected joint</li>
+          <li>Lingering discomfort after a flare</li>
+          <li>Limited range of motion</li>
+            </ul>
+          </section>
+
+          <section class="foods">
+            <span class="section-label">On &amp; off the plate</span>
+            <div class="food-cols">
+              <div class="food-col avoid">
+                <h3>Foods to avoid</h3>
+                <ul>
+          <li>Organ meats (liver, kidney)</li>
+          <li>Red meat and game meats</li>
+          <li>Shellfish</li>
+          <li>Beer and drinks high in fructose corn syrup</li>
+                </ul>
+              </div>
+              <div class="food-col safe">
+                <h3>Generally recommended</h3>
+                <ul>
+          <li>Low-fat dairy</li>
+          <li>Cherries and vitamin C-rich fruit</li>
+          <li>Whole grains</li>
+          <li>Plenty of water</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="tip">
+            <span class="section-label">Management note</span>
+            <div class="tip-box">Purine-rich foods raise uric acid, but staying hydrated and limiting alcohol often matter as much as any individual food.</div>
+          </section>
+
+        <section class="related">
+          <span class="section-label">Related in Metabolic</span>
+          <div class="related-links">
+            <a href="#type-1-diabetes">Type 1 Diabetes</a>
+            <a href="#type-2-diabetes">Type 2 Diabetes</a>
+            <a href="#pku">Phenylketonuria (PKU)</a>
+            <a href="#hereditary-fructose-intolerance">Hereditary Fructose Intolerance</a>
+          </div>
+        </section>
+        </div>
+        <div class="record-footer">
+          Reference entry only &mdash; always confirm dietary changes with a physician or registered dietitian familiar with your case.
+        </div>
+      </article>
+    </div>
+  </div>
+  <div class="view" id="view-hereditary-fructose-intolerance">
+    <div class="wrap">
+      <a class="back-link" href="#">&larr; Back to the full index</a>
+    </div>
+    <div class="wrap">
+      <article class="record" style="--accent:var(--met)">
+        <div class="record-header">
+          <span class="code">MET-05 &middot; Metabolic</span>
+          <h1>Hereditary Fructose Intolerance</h1>
+          <p class="classification">Genetic · Enzyme deficiency</p>
+        </div>
+        <div class="record-body">
+          <section class="overview">
+            <span class="section-label">Overview</span>
+            <p class="overview-text">A missing liver enzyme prevents the breakdown of fructose, allowing toxic byproducts to accumulate after fructose is eaten, which can damage the liver and kidneys.</p>
+          </section>
+
+          <section class="symptoms">
+            <span class="section-label">Common symptoms</span>
+            <ul class="symptom-list">
+          <li>Severe low blood sugar after eating fructose</li>
+          <li>Vomiting</li>
+          <li>Abdominal pain</li>
+          <li>Jaundice</li>
+          <li>Poor growth in infants</li>
+          <li>Liver enlargement</li>
+            </ul>
+          </section>
+
+          <section class="foods">
+            <span class="section-label">On &amp; off the plate</span>
+            <div class="food-cols">
+              <div class="food-col avoid">
+                <h3>Foods to avoid</h3>
+                <ul>
+          <li>Table sugar (sucrose) and most fruit</li>
+          <li>High-fructose corn syrup</li>
+          <li>Honey</li>
+          <li>Many baby foods and juices</li>
+                </ul>
+              </div>
+              <div class="food-col safe">
+                <h3>Generally recommended</h3>
+                <ul>
+          <li>Glucose-based sweeteners in place of sugar</li>
+          <li>Meat, fish, eggs, and most dairy</li>
+          <li>Fructose-free vegetables, chosen with a dietitian</li>
+          <li>Products explicitly labeled fructose-free</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="tip">
+            <span class="section-label">Management note</span>
+            <div class="tip-box">Because fructose hides in so many processed foods, families typically work with a metabolic dietitian to screen every label.</div>
+          </section>
+
+        <section class="related">
+          <span class="section-label">Related in Metabolic</span>
+          <div class="related-links">
+            <a href="#type-1-diabetes">Type 1 Diabetes</a>
+            <a href="#type-2-diabetes">Type 2 Diabetes</a>
+            <a href="#pku">Phenylketonuria (PKU)</a>
+            <a href="#gout">Gout</a>
+          </div>
+        </section>
+        </div>
+        <div class="record-footer">
+          Reference entry only &mdash; always confirm dietary changes with a physician or registered dietitian familiar with your case.
+        </div>
+      </article>
+    </div>
+  </div>
+  <div class="view" id="view-celiac-disease">
+    <div class="wrap">
+      <a class="back-link" href="#">&larr; Back to the full index</a>
+    </div>
+    <div class="wrap">
+      <article class="record" style="--accent:var(--gi)">
+        <div class="record-header">
+          <span class="code">GI-01 &middot; Gastrointestinal</span>
+          <h1>Celiac Disease</h1>
+          <p class="classification">Autoimmune · Gluten-triggered enteropathy</p>
+        </div>
+        <div class="record-body">
+          <section class="overview">
+            <span class="section-label">Overview</span>
+            <p class="overview-text">Eating gluten, a protein in wheat, barley, and rye, triggers an immune attack on the lining of the small intestine, damaging its ability to absorb nutrients.</p>
+          </section>
+
+          <section class="symptoms">
+            <span class="section-label">Common symptoms</span>
+            <ul class="symptom-list">
+          <li>Chronic diarrhea or constipation</li>
+          <li>Bloating and gas</li>
+          <li>Abdominal pain</li>
+          <li>Fatigue</li>
+          <li>Unexplained weight loss</li>
+          <li>Iron-deficiency anemia</li>
+            </ul>
+          </section>
+
+          <section class="foods">
+            <span class="section-label">On &amp; off the plate</span>
+            <div class="food-cols">
+              <div class="food-col avoid">
+                <h3>Foods to avoid</h3>
+                <ul>
+          <li>Wheat, barley, and rye</li>
+          <li>Regular bread, pasta, and baked goods</li>
+          <li>Beer, unless labeled gluten-free</li>
+          <li>Sauces and soups thickened with flour</li>
+                </ul>
+              </div>
+              <div class="food-col safe">
+                <h3>Generally recommended</h3>
+                <ul>
+          <li>Naturally gluten-free grains (rice, quinoa, certified gluten-free oats)</li>
+          <li>Fresh fruits and vegetables</li>
+          <li>Fresh meat, fish, and eggs</li>
+          <li>Certified gluten-free packaged products</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="tip">
+            <span class="section-label">Management note</span>
+            <div class="tip-box">Even trace cross-contamination can trigger damage, so a strict, lifelong gluten-free diet is the only current treatment.</div>
+          </section>
+
+        <section class="related">
+          <span class="section-label">Related in Gastrointestinal</span>
+          <div class="related-links">
+            <a href="#crohns-disease">Crohn&#x27;s Disease</a>
+            <a href="#ulcerative-colitis">Ulcerative Colitis</a>
+            <a href="#ibs">Irritable Bowel Syndrome</a>
+            <a href="#gerd">GERD (Acid Reflux)</a>
+          </div>
+        </section>
+        </div>
+        <div class="record-footer">
+          Reference entry only &mdash; always confirm dietary changes with a physician or registered dietitian familiar with your case.
+        </div>
+      </article>
+    </div>
+  </div>
+  <div class="view" id="view-crohns-disease">
+    <div class="wrap">
+      <a class="back-link" href="#">&larr; Back to the full index</a>
+    </div>
+    <div class="wrap">
+      <article class="record" style="--accent:var(--gi)">
+        <div class="record-header">
+          <span class="code">GI-02 &middot; Gastrointestinal</span>
+          <h1>Crohn&#x27;s Disease</h1>
+          <p class="classification">Autoimmune · Inflammatory bowel disease</p>
+        </div>
+        <div class="record-body">
+          <section class="overview">
+            <span class="section-label">Overview</span>
+            <p class="overview-text">Chronic inflammation can affect any part of the digestive tract, most often the end of the small intestine, causing damage that comes and goes in flares and remission.</p>
+          </section>
+
+          <section class="symptoms">
+            <span class="section-label">Common symptoms</span>
+            <ul class="symptom-list">
+          <li>Persistent diarrhea</li>
+          <li>Abdominal pain and cramping</li>
+          <li>Fatigue</li>
+          <li>Reduced appetite and weight loss</li>
+          <li>Blood in stool</li>
+          <li>Mouth sores</li>
+            </ul>
+          </section>
+
+          <section class="foods">
+            <span class="section-label">On &amp; off the plate</span>
+            <div class="food-cols">
+              <div class="food-col avoid">
+                <h3>Foods to avoid</h3>
+                <ul>
+          <li>High-fiber raw vegetables during flares</li>
+          <li>Fatty or fried foods</li>
+          <li>Dairy, if lactose intolerant</li>
+          <li>Spicy foods and alcohol</li>
+                </ul>
+              </div>
+              <div class="food-col safe">
+                <h3>Generally recommended</h3>
+                <ul>
+          <li>Well-cooked, low-fiber vegetables</li>
+          <li>Lean proteins</li>
+          <li>Refined grains during flares</li>
+          <li>Adequate fluids and electrolytes</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="tip">
+            <span class="section-label">Management note</span>
+            <div class="tip-box">Trigger foods vary widely by person and by whether the disease is flaring or in remission, so many patients keep a food-symptom journal with their care team.</div>
+          </section>
+
+        <section class="related">
+          <span class="section-label">Related in Gastrointestinal</span>
+          <div class="related-links">
+            <a href="#celiac-disease">Celiac Disease</a>
+            <a href="#ulcerative-colitis">Ulcerative Colitis</a>
+            <a href="#ibs">Irritable Bowel Syndrome</a>
+            <a href="#gerd">GERD (Acid Reflux)</a>
+          </div>
+        </section>
+        </div>
+        <div class="record-footer">
+          Reference entry only &mdash; always confirm dietary changes with a physician or registered dietitian familiar with your case.
+        </div>
+      </article>
+    </div>
+  </div>
+  <div class="view" id="view-ulcerative-colitis">
+    <div class="wrap">
+      <a class="back-link" href="#">&larr; Back to the full index</a>
+    </div>
+    <div class="wrap">
+      <article class="record" style="--accent:var(--gi)">
+        <div class="record-header">
+          <span class="code">GI-03 &middot; Gastrointestinal</span>
+          <h1>Ulcerative Colitis</h1>
+          <p class="classification">Autoimmune · Inflammatory bowel disease</p>
+        </div>
+        <div class="record-body">
+          <section class="overview">
+            <span class="section-label">Overview</span>
+            <p class="overview-text">Inflammation and ulcers form along the lining of the colon and rectum, causing recurring episodes of digestive distress.</p>
+          </section>
+
+          <section class="symptoms">
+            <span class="section-label">Common symptoms</span>
+            <ul class="symptom-list">
+          <li>Bloody diarrhea</li>
+          <li>Urgent need to have a bowel movement</li>
+          <li>Abdominal cramping</li>
+          <li>Fatigue</li>
+          <li>Weight loss</li>
+          <li>Fever during flares</li>
+            </ul>
+          </section>
+
+          <section class="foods">
+            <span class="section-label">On &amp; off the plate</span>
+            <div class="food-cols">
+              <div class="food-col avoid">
+                <h3>Foods to avoid</h3>
+                <ul>
+          <li>Raw, high-fiber vegetables during flares</li>
+          <li>Nuts and seeds during flares</li>
+          <li>Carbonated and caffeinated drinks</li>
+          <li>Alcohol</li>
+                </ul>
+              </div>
+              <div class="food-col safe">
+                <h3>Generally recommended</h3>
+                <ul>
+          <li>Low-residue foods during flares</li>
+          <li>Cooked, peeled fruits and vegetables</li>
+          <li>Lean protein</li>
+          <li>Omega-3-rich fish</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="tip">
+            <span class="section-label">Management note</span>
+            <div class="tip-box">Diet doesn&#x27;t cause or cure ulcerative colitis, but adjusting fiber and fat intake during flares can ease symptoms significantly.</div>
+          </section>
+
+        <section class="related">
+          <span class="section-label">Related in Gastrointestinal</span>
+          <div class="related-links">
+            <a href="#celiac-disease">Celiac Disease</a>
+            <a href="#crohns-disease">Crohn&#x27;s Disease</a>
+            <a href="#ibs">Irritable Bowel Syndrome</a>
+            <a href="#gerd">GERD (Acid Reflux)</a>
+          </div>
+        </section>
+        </div>
+        <div class="record-footer">
+          Reference entry only &mdash; always confirm dietary changes with a physician or registered dietitian familiar with your case.
+        </div>
+      </article>
+    </div>
+  </div>
+  <div class="view" id="view-ibs">
+    <div class="wrap">
+      <a class="back-link" href="#">&larr; Back to the full index</a>
+    </div>
+    <div class="wrap">
+      <article class="record" style="--accent:var(--gi)">
+        <div class="record-header">
+          <span class="code">GI-04 &middot; Gastrointestinal</span>
+          <h1>Irritable Bowel Syndrome</h1>
+          <p class="classification">Functional · Gut-brain disorder</p>
+        </div>
+        <div class="record-body">
+          <section class="overview">
+            <span class="section-label">Overview</span>
+            <p class="overview-text">The gut becomes overly sensitive and its motility irregular, causing recurring pain and altered bowel habits without visible intestinal damage.</p>
+          </section>
+
+          <section class="symptoms">
+            <span class="section-label">Common symptoms</span>
+            <ul class="symptom-list">
+          <li>Abdominal pain linked to bowel movements</li>
+          <li>Bloating</li>
+          <li>Alternating diarrhea and constipation</li>
+          <li>Excess gas</li>
+          <li>Mucus in stool</li>
+          <li>A sense of incomplete evacuation</li>
+            </ul>
+          </section>
+
+          <section class="foods">
+            <span class="section-label">On &amp; off the plate</span>
+            <div class="food-cols">
+              <div class="food-col avoid">
+                <h3>Foods to avoid</h3>
+                <ul>
+          <li>High-FODMAP foods (onion, garlic, wheat)</li>
+          <li>Beans and lentils in large amounts</li>
+          <li>Artificial sweeteners (sorbitol, mannitol)</li>
+          <li>Excess caffeine and alcohol</li>
+                </ul>
+              </div>
+              <div class="food-col safe">
+                <h3>Generally recommended</h3>
+                <ul>
+          <li>Low-FODMAP fruits and vegetables</li>
+          <li>Oats and gluten-free grains</li>
+          <li>Lactose-free dairy alternatives</li>
+          <li>Peppermint tea, which helps some people</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="tip">
+            <span class="section-label">Management note</span>
+            <div class="tip-box">A short-term low-FODMAP elimination and reintroduction plan, guided by a dietitian, is the most evidence-backed dietary approach.</div>
+          </section>
+
+        <section class="related">
+          <span class="section-label">Related in Gastrointestinal</span>
+          <div class="related-links">
+            <a href="#celiac-disease">Celiac Disease</a>
+            <a href="#crohns-disease">Crohn&#x27;s Disease</a>
+            <a href="#ulcerative-colitis">Ulcerative Colitis</a>
+            <a href="#gerd">GERD (Acid Reflux)</a>
+          </div>
+        </section>
+        </div>
+        <div class="record-footer">
+          Reference entry only &mdash; always confirm dietary changes with a physician or registered dietitian familiar with your case.
+        </div>
+      </article>
+    </div>
+  </div>
+  <div class="view" id="view-gerd">
+    <div class="wrap">
+      <a class="back-link" href="#">&larr; Back to the full index</a>
+    </div>
+    <div class="wrap">
+      <article class="record" style="--accent:var(--gi)">
+        <div class="record-header">
+          <span class="code">GI-05 &middot; Gastrointestinal</span>
+          <h1>GERD (Acid Reflux)</h1>
+          <p class="classification">Digestive · Reflux disorder</p>
+        </div>
+        <div class="record-body">
+          <section class="overview">
+            <span class="section-label">Overview</span>
+            <p class="overview-text">The valve between the esophagus and stomach weakens or relaxes at the wrong times, letting stomach acid flow backward and irritate the esophageal lining.</p>
+          </section>
+
+          <section class="symptoms">
+            <span class="section-label">Common symptoms</span>
+            <ul class="symptom-list">
+          <li>Heartburn</li>
+          <li>Regurgitation of food or acid</li>
+          <li>Difficulty swallowing</li>
+          <li>Chronic cough</li>
+          <li>Hoarseness</li>
+          <li>Chest discomfort</li>
+            </ul>
+          </section>
+
+          <section class="foods">
+            <span class="section-label">On &amp; off the plate</span>
+            <div class="food-cols">
+              <div class="food-col avoid">
+                <h3>Foods to avoid</h3>
+                <ul>
+          <li>Citrus fruits and tomato-based foods</li>
+          <li>Spicy and fried foods</li>
+          <li>Chocolate and mint</li>
+          <li>Caffeine, alcohol, and carbonated drinks</li>
+                </ul>
+              </div>
+              <div class="food-col safe">
+                <h3>Generally recommended</h3>
+                <ul>
+          <li>Lean proteins</li>
+          <li>Non-citrus fruits (melon, banana)</li>
+          <li>Oatmeal and whole grains</li>
+          <li>Ginger and non-mint herbal teas</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="tip">
+            <span class="section-label">Management note</span>
+            <div class="tip-box">Smaller, earlier meals and staying upright after eating often reduce symptoms as much as any specific food change.</div>
+          </section>
+
+        <section class="related">
+          <span class="section-label">Related in Gastrointestinal</span>
+          <div class="related-links">
+            <a href="#celiac-disease">Celiac Disease</a>
+            <a href="#crohns-disease">Crohn&#x27;s Disease</a>
+            <a href="#ulcerative-colitis">Ulcerative Colitis</a>
+            <a href="#ibs">Irritable Bowel Syndrome</a>
+          </div>
+        </section>
+        </div>
+        <div class="record-footer">
+          Reference entry only &mdash; always confirm dietary changes with a physician or registered dietitian familiar with your case.
+        </div>
+      </article>
+    </div>
+  </div>
+  <div class="view" id="view-peanut-tree-nut-allergy">
+    <div class="wrap">
+      <a class="back-link" href="#">&larr; Back to the full index</a>
+    </div>
+    <div class="wrap">
+      <article class="record" style="--accent:var(--alg)">
+        <div class="record-header">
+          <span class="code">ALG-01 &middot; Allergy &amp; Immune</span>
+          <h1>Peanut / Tree Nut Allergy</h1>
+          <p class="classification">Immune · IgE-mediated food allergy</p>
+        </div>
+        <div class="record-body">
+          <section class="overview">
+            <span class="section-label">Overview</span>
+            <p class="overview-text">The immune system mistakenly identifies proteins in peanuts or tree nuts as a threat, releasing chemicals that can cause reactions ranging from mild to life-threatening.</p>
+          </section>
+
+          <section class="symptoms">
+            <span class="section-label">Common symptoms</span>
+            <ul class="symptom-list">
+          <li>Hives or skin rash</li>
+          <li>Swelling of lips, face, or throat</li>
+          <li>Difficulty breathing</li>
+          <li>Vomiting or stomach cramps</li>
+          <li>Dizziness or fainting</li>
+          <li>Anaphylaxis in severe cases</li>
+            </ul>
+          </section>
+
+          <section class="foods">
+            <span class="section-label">On &amp; off the plate</span>
+            <div class="food-cols">
+              <div class="food-col avoid">
+                <h3>Foods to avoid</h3>
+                <ul>
+          <li>Peanuts and peanut oil</li>
+          <li>Tree nuts (almonds, cashews, walnuts, and others)</li>
+          <li>Foods processed on shared equipment</li>
+          <li>Hidden sources in sauces, baked goods, and cereals</li>
+                </ul>
+              </div>
+              <div class="food-col safe">
+                <h3>Generally recommended</h3>
+                <ul>
+          <li>Seed-based butters (sunflower, pumpkin) as substitutes</li>
+          <li>Fresh, home-prepared meals with known ingredients</li>
+          <li>Products carrying verified allergen-free labeling</li>
+          <li>Confirming ingredients at every purchase, since recipes change</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="tip">
+            <span class="section-label">Management note</span>
+            <div class="tip-box">Carrying emergency epinephrine and re-checking ingredients with restaurants and manufacturers every time are essential, since even trace amounts can be dangerous.</div>
+          </section>
+
+        <section class="related">
+          <span class="section-label">Related in Allergy &amp; Immune</span>
+          <div class="related-links">
+            <a href="#lactose-intolerance">Lactose Intolerance</a>
+            <a href="#histamine-intolerance">Histamine Intolerance</a>
+            <a href="#eosinophilic-esophagitis">Eosinophilic Esophagitis</a>
+          </div>
+        </section>
+        </div>
+        <div class="record-footer">
+          Reference entry only &mdash; always confirm dietary changes with a physician or registered dietitian familiar with your case.
+        </div>
+      </article>
+    </div>
+  </div>
+  <div class="view" id="view-lactose-intolerance">
+    <div class="wrap">
+      <a class="back-link" href="#">&larr; Back to the full index</a>
+    </div>
+    <div class="wrap">
+      <article class="record" style="--accent:var(--alg)">
+        <div class="record-header">
+          <span class="code">ALG-02 &middot; Allergy &amp; Immune</span>
+          <h1>Lactose Intolerance</h1>
+          <p class="classification">Digestive · Enzyme deficiency</p>
+        </div>
+        <div class="record-body">
+          <section class="overview">
+            <span class="section-label">Overview</span>
+            <p class="overview-text">The small intestine doesn&#x27;t produce enough lactase, the enzyme needed to digest lactose, the sugar in milk, so undigested lactose ferments in the gut.</p>
+          </section>
+
+          <section class="symptoms">
+            <span class="section-label">Common symptoms</span>
+            <ul class="symptom-list">
+          <li>Bloating</li>
+          <li>Gas</li>
+          <li>Diarrhea</li>
+          <li>Abdominal cramping</li>
+          <li>Nausea</li>
+          <li>Stomach rumbling</li>
+            </ul>
+          </section>
+
+          <section class="foods">
+            <span class="section-label">On &amp; off the plate</span>
+            <div class="food-cols">
+              <div class="food-col avoid">
+                <h3>Foods to avoid</h3>
+                <ul>
+          <li>Milk</li>
+          <li>Soft cheeses and ice cream</li>
+          <li>Cream-based sauces and soups</li>
+          <li>Whey and milk-solid additives in packaged foods</li>
+                </ul>
+              </div>
+              <div class="food-col safe">
+                <h3>Generally recommended</h3>
+                <ul>
+          <li>Lactose-free milk and dairy products</li>
+          <li>Hard, aged cheeses, naturally lower in lactose</li>
+          <li>Plant-based milk alternatives</li>
+          <li>Lactase enzyme supplements taken with meals</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="tip">
+            <span class="section-label">Management note</span>
+            <div class="tip-box">Tolerance is often a matter of degree - many people can manage small amounts of dairy, especially yogurt with live cultures, without symptoms.</div>
+          </section>
+
+        <section class="related">
+          <span class="section-label">Related in Allergy &amp; Immune</span>
+          <div class="related-links">
+            <a href="#peanut-tree-nut-allergy">Peanut / Tree Nut Allergy</a>
+            <a href="#histamine-intolerance">Histamine Intolerance</a>
+            <a href="#eosinophilic-esophagitis">Eosinophilic Esophagitis</a>
+          </div>
+        </section>
+        </div>
+        <div class="record-footer">
+          Reference entry only &mdash; always confirm dietary changes with a physician or registered dietitian familiar with your case.
+        </div>
+      </article>
+    </div>
+  </div>
+  <div class="view" id="view-histamine-intolerance">
+    <div class="wrap">
+      <a class="back-link" href="#">&larr; Back to the full index</a>
+    </div>
+    <div class="wrap">
+      <article class="record" style="--accent:var(--alg)">
+        <div class="record-header">
+          <span class="code">ALG-03 &middot; Allergy &amp; Immune</span>
+          <h1>Histamine Intolerance</h1>
+          <p class="classification">Metabolic · Enzyme-related sensitivity</p>
+        </div>
+        <div class="record-body">
+          <section class="overview">
+            <span class="section-label">Overview</span>
+            <p class="overview-text">Reduced activity of the enzyme that breaks down dietary histamine allows it to build up, producing allergy-like symptoms after eating histamine-rich foods.</p>
+          </section>
+
+          <section class="symptoms">
+            <span class="section-label">Common symptoms</span>
+            <ul class="symptom-list">
+          <li>Headaches or migraines</li>
+          <li>Hives or flushing</li>
+          <li>Nasal congestion</li>
+          <li>Digestive discomfort</li>
+          <li>Rapid heartbeat</li>
+          <li>Fatigue</li>
+            </ul>
+          </section>
+
+          <section class="foods">
+            <span class="section-label">On &amp; off the plate</span>
+            <div class="food-cols">
+              <div class="food-col avoid">
+                <h3>Foods to avoid</h3>
+                <ul>
+          <li>Aged cheeses</li>
+          <li>Cured and processed meats</li>
+          <li>Fermented foods (sauerkraut, kombucha, wine)</li>
+          <li>Leftovers and long-stored foods</li>
+                </ul>
+              </div>
+              <div class="food-col safe">
+                <h3>Generally recommended</h3>
+                <ul>
+          <li>Freshly cooked meat and fish</li>
+          <li>Fresh fruits and vegetables, most varieties</li>
+          <li>Fresh dairy in place of aged</li>
+          <li>Meals eaten soon after cooking</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="tip">
+            <span class="section-label">Management note</span>
+            <div class="tip-box">Freshness matters more than any single ingredient, since histamine levels rise the longer a food sits, even in the refrigerator.</div>
+          </section>
+
+        <section class="related">
+          <span class="section-label">Related in Allergy &amp; Immune</span>
+          <div class="related-links">
+            <a href="#peanut-tree-nut-allergy">Peanut / Tree Nut Allergy</a>
+            <a href="#lactose-intolerance">Lactose Intolerance</a>
+            <a href="#eosinophilic-esophagitis">Eosinophilic Esophagitis</a>
+          </div>
+        </section>
+        </div>
+        <div class="record-footer">
+          Reference entry only &mdash; always confirm dietary changes with a physician or registered dietitian familiar with your case.
+        </div>
+      </article>
+    </div>
+  </div>
+  <div class="view" id="view-eosinophilic-esophagitis">
+    <div class="wrap">
+      <a class="back-link" href="#">&larr; Back to the full index</a>
+    </div>
+    <div class="wrap">
+      <article class="record" style="--accent:var(--alg)">
+        <div class="record-header">
+          <span class="code">ALG-04 &middot; Allergy &amp; Immune</span>
+          <h1>Eosinophilic Esophagitis</h1>
+          <p class="classification">Immune · Chronic inflammatory disorder</p>
+        </div>
+        <div class="record-body">
+          <section class="overview">
+            <span class="section-label">Overview</span>
+            <p class="overview-text">Allergy-related white blood cells accumulate in the esophagus, causing inflammation that narrows the passage and makes swallowing difficult.</p>
+          </section>
+
+          <section class="symptoms">
+            <span class="section-label">Common symptoms</span>
+            <ul class="symptom-list">
+          <li>Difficulty swallowing</li>
+          <li>Food getting stuck in the throat</li>
+          <li>Chest pain unrelated to the heart</li>
+          <li>Chronic heartburn</li>
+          <li>Poor growth in children</li>
+          <li>Vomiting</li>
+            </ul>
+          </section>
+
+          <section class="foods">
+            <span class="section-label">On &amp; off the plate</span>
+            <div class="food-cols">
+              <div class="food-col avoid">
+                <h3>Foods to avoid</h3>
+                <ul>
+          <li>Dairy</li>
+          <li>Wheat</li>
+          <li>Eggs</li>
+          <li>Soy, peanuts, and shellfish, the other common triggers</li>
+                </ul>
+              </div>
+              <div class="food-col safe">
+                <h3>Generally recommended</h3>
+                <ul>
+          <li>An elimination diet built with an allergist or dietitian</li>
+          <li>Foods reintroduced one at a time to identify triggers</li>
+          <li>Elemental, amino-acid based formulas in severe cases</li>
+          <li>Well-tolerated foods identified through endoscopic follow-up</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="tip">
+            <span class="section-label">Management note</span>
+            <div class="tip-box">Because triggers are identified through systematic elimination and reintroduction, this diet is always managed under medical supervision.</div>
+          </section>
+
+        <section class="related">
+          <span class="section-label">Related in Allergy &amp; Immune</span>
+          <div class="related-links">
+            <a href="#peanut-tree-nut-allergy">Peanut / Tree Nut Allergy</a>
+            <a href="#lactose-intolerance">Lactose Intolerance</a>
+            <a href="#histamine-intolerance">Histamine Intolerance</a>
+          </div>
+        </section>
+        </div>
+        <div class="record-footer">
+          Reference entry only &mdash; always confirm dietary changes with a physician or registered dietitian familiar with your case.
+        </div>
+      </article>
+    </div>
+  </div>
+  <div class="view" id="view-chronic-kidney-disease">
+    <div class="wrap">
+      <a class="back-link" href="#">&larr; Back to the full index</a>
+    </div>
+    <div class="wrap">
+      <article class="record" style="--accent:var(--org)">
+        <div class="record-header">
+          <span class="code">ORG-01 &middot; Organ-Specific</span>
+          <h1>Chronic Kidney Disease</h1>
+          <p class="classification">Organ-specific · Progressive kidney impairment</p>
+        </div>
+        <div class="record-body">
+          <section class="overview">
+            <span class="section-label">Overview</span>
+            <p class="overview-text">As kidney function declines, the body loses its ability to filter minerals and waste from the blood, so several nutrients need to be carefully limited to avoid dangerous buildup.</p>
+          </section>
+
+          <section class="symptoms">
+            <span class="section-label">Common symptoms</span>
+            <ul class="symptom-list">
+          <li>Fatigue</li>
+          <li>Swelling in legs, ankles, or feet</li>
+          <li>Changes in urination</li>
+          <li>Nausea</li>
+          <li>Muscle cramps</li>
+          <li>Difficulty concentrating</li>
+            </ul>
+          </section>
+
+          <section class="foods">
+            <span class="section-label">On &amp; off the plate</span>
+            <div class="food-cols">
+              <div class="food-col avoid">
+                <h3>Foods to avoid</h3>
+                <ul>
+          <li>High-potassium foods (bananas, potatoes, oranges)</li>
+          <li>High-phosphorus foods (dairy, cola, processed foods)</li>
+          <li>Excess sodium</li>
+          <li>High-protein diets in later stages</li>
+                </ul>
+              </div>
+              <div class="food-col safe">
+                <h3>Generally recommended</h3>
+                <ul>
+          <li>Kidney-friendly vegetables (cabbage, cauliflower, bell peppers)</li>
+          <li>Apples, berries, and grapes, lower-potassium fruits</li>
+          <li>Portion-controlled, high-quality protein</li>
+          <li>Low-sodium, freshly prepared meals</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="tip">
+            <span class="section-label">Management note</span>
+            <div class="tip-box">Restrictions become stricter as kidney function declines, so a renal dietitian typically adjusts the plan at each disease stage.</div>
+          </section>
+
+        <section class="related">
+          <span class="section-label">Related in Organ-Specific</span>
+          <div class="related-links">
+            <a href="#wilsons-disease">Wilson&#x27;s Disease</a>
+            <a href="#hemochromatosis">Hemochromatosis</a>
+          </div>
+        </section>
+        </div>
+        <div class="record-footer">
+          Reference entry only &mdash; always confirm dietary changes with a physician or registered dietitian familiar with your case.
+        </div>
+      </article>
+    </div>
+  </div>
+  <div class="view" id="view-wilsons-disease">
+    <div class="wrap">
+      <a class="back-link" href="#">&larr; Back to the full index</a>
+    </div>
+    <div class="wrap">
+      <article class="record" style="--accent:var(--org)">
+        <div class="record-header">
+          <span class="code">ORG-02 &middot; Organ-Specific</span>
+          <h1>Wilson&#x27;s Disease</h1>
+          <p class="classification">Genetic · Copper metabolism disorder</p>
+        </div>
+        <div class="record-body">
+          <section class="overview">
+            <span class="section-label">Overview</span>
+            <p class="overview-text">A genetic defect prevents the body from properly excreting copper, allowing it to accumulate to toxic levels in the liver and brain.</p>
+          </section>
+
+          <section class="symptoms">
+            <span class="section-label">Common symptoms</span>
+            <ul class="symptom-list">
+          <li>Fatigue and jaundice</li>
+          <li>Abdominal swelling</li>
+          <li>Tremors or difficulty with coordination</li>
+          <li>Speech difficulties</li>
+          <li>Behavioral or mood changes</li>
+          <li>A golden-brown ring around the cornea</li>
+            </ul>
+          </section>
+
+          <section class="foods">
+            <span class="section-label">On &amp; off the plate</span>
+            <div class="food-cols">
+              <div class="food-col avoid">
+                <h3>Foods to avoid</h3>
+                <ul>
+          <li>Liver and organ meats</li>
+          <li>Shellfish</li>
+          <li>Nuts and seeds</li>
+          <li>Chocolate and mushrooms</li>
+                </ul>
+              </div>
+              <div class="food-col safe">
+                <h3>Generally recommended</h3>
+                <ul>
+          <li>Fresh fruits and most vegetables</li>
+          <li>Refined grains, lower in copper than whole grains</li>
+          <li>Poultry and most fish in moderation</li>
+          <li>Filtered or distilled water if tap water runs through copper pipes</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="tip">
+            <span class="section-label">Management note</span>
+            <div class="tip-box">Diet works alongside, not instead of, copper-binding medication; a hepatologist or metabolic specialist monitors copper levels closely.</div>
+          </section>
+
+        <section class="related">
+          <span class="section-label">Related in Organ-Specific</span>
+          <div class="related-links">
+            <a href="#chronic-kidney-disease">Chronic Kidney Disease</a>
+            <a href="#hemochromatosis">Hemochromatosis</a>
+          </div>
+        </section>
+        </div>
+        <div class="record-footer">
+          Reference entry only &mdash; always confirm dietary changes with a physician or registered dietitian familiar with your case.
+        </div>
+      </article>
+    </div>
+  </div>
+  <div class="view" id="view-hemochromatosis">
+    <div class="wrap">
+      <a class="back-link" href="#">&larr; Back to the full index</a>
+    </div>
+    <div class="wrap">
+      <article class="record" style="--accent:var(--org)">
+        <div class="record-header">
+          <span class="code">ORG-03 &middot; Organ-Specific</span>
+          <h1>Hemochromatosis</h1>
+          <p class="classification">Genetic · Iron overload disorder</p>
+        </div>
+        <div class="record-body">
+          <section class="overview">
+            <span class="section-label">Overview</span>
+            <p class="overview-text">The body absorbs too much iron from food, and because it has no natural way to excrete the excess, iron accumulates in the liver, heart, and joints.</p>
+          </section>
+
+          <section class="symptoms">
+            <span class="section-label">Common symptoms</span>
+            <ul class="symptom-list">
+          <li>Joint pain</li>
+          <li>Fatigue</li>
+          <li>Abdominal pain</li>
+          <li>Bronze or gray skin discoloration</li>
+          <li>Loss of libido</li>
+          <li>Irregular heartbeat</li>
+            </ul>
+          </section>
+
+          <section class="foods">
+            <span class="section-label">On &amp; off the plate</span>
+            <div class="food-cols">
+              <div class="food-col avoid">
+                <h3>Foods to avoid</h3>
+                <ul>
+          <li>Iron-fortified cereals and breads</li>
+          <li>Red meat in large amounts</li>
+          <li>Vitamin C supplements taken with meals</li>
+          <li>Raw shellfish</li>
+                </ul>
+              </div>
+              <div class="food-col safe">
+                <h3>Generally recommended</h3>
+                <ul>
+          <li>Tea and coffee with meals, which reduce iron absorption</li>
+          <li>Calcium-rich foods with meals</li>
+          <li>Plant-based meals lower in heme iron</li>
+          <li>Moderate alcohol limits to protect the liver</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="tip">
+            <span class="section-label">Management note</span>
+            <div class="tip-box">Regular therapeutic blood removal, called phlebotomy, usually does more than diet alone, but pairing both slows organ damage.</div>
+          </section>
+
+        <section class="related">
+          <span class="section-label">Related in Organ-Specific</span>
+          <div class="related-links">
+            <a href="#chronic-kidney-disease">Chronic Kidney Disease</a>
+            <a href="#wilsons-disease">Wilson&#x27;s Disease</a>
+          </div>
+        </section>
+        </div>
+        <div class="record-footer">
+          Reference entry only &mdash; always confirm dietary changes with a physician or registered dietitian familiar with your case.
+        </div>
+      </article>
+    </div>
+  </div>
+  <div class="view" id="view-hypertension">
+    <div class="wrap">
+      <a class="back-link" href="#">&larr; Back to the full index</a>
+    </div>
+    <div class="wrap">
+      <article class="record" style="--accent:var(--cvd)">
+        <div class="record-header">
+          <span class="code">CVD-01 &middot; Cardiovascular</span>
+          <h1>Hypertension</h1>
+          <p class="classification">Cardiovascular · Blood pressure disorder</p>
+        </div>
+        <div class="record-body">
+          <section class="overview">
+            <span class="section-label">Overview</span>
+            <p class="overview-text">Blood pushes against artery walls with excess force over time, straining the heart and blood vessels and raising the risk of heart attack and stroke.</p>
+          </section>
+
+          <section class="symptoms">
+            <span class="section-label">Common symptoms</span>
+            <ul class="symptom-list">
+          <li>Often no symptoms at all</li>
+          <li>Headaches in severe cases</li>
+          <li>Shortness of breath</li>
+          <li>Nosebleeds</li>
+          <li>Dizziness</li>
+          <li>Chest pain in a hypertensive crisis</li>
+            </ul>
+          </section>
+
+          <section class="foods">
+            <span class="section-label">On &amp; off the plate</span>
+            <div class="food-cols">
+              <div class="food-col avoid">
+                <h3>Foods to avoid</h3>
+                <ul>
+          <li>High-sodium processed and canned foods</li>
+          <li>Cured and deli meats</li>
+          <li>Fast food</li>
+          <li>Excess alcohol</li>
+                </ul>
+              </div>
+              <div class="food-col safe">
+                <h3>Generally recommended</h3>
+                <ul>
+          <li>Fruits and vegetables rich in potassium</li>
+          <li>Whole grains</li>
+          <li>Low-fat dairy</li>
+          <li>Herbs and spices in place of salt</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="tip">
+            <span class="section-label">Management note</span>
+            <div class="tip-box">The DASH eating pattern, built around lower sodium and more potassium-rich produce, has strong research support for lowering blood pressure.</div>
+          </section>
+
+        <section class="related">
+          <span class="section-label">Related in Cardiovascular</span>
+          <div class="related-links">
+            <a href="#hyperlipidemia">Hyperlipidemia</a>
+          </div>
+        </section>
+        </div>
+        <div class="record-footer">
+          Reference entry only &mdash; always confirm dietary changes with a physician or registered dietitian familiar with your case.
+        </div>
+      </article>
+    </div>
+  </div>
+  <div class="view" id="view-hyperlipidemia">
+    <div class="wrap">
+      <a class="back-link" href="#">&larr; Back to the full index</a>
+    </div>
+    <div class="wrap">
+      <article class="record" style="--accent:var(--cvd)">
+        <div class="record-header">
+          <span class="code">CVD-02 &middot; Cardiovascular</span>
+          <h1>Hyperlipidemia</h1>
+          <p class="classification">Cardiovascular · Lipid metabolism disorder</p>
+        </div>
+        <div class="record-body">
+          <section class="overview">
+            <span class="section-label">Overview</span>
+            <p class="overview-text">Excess cholesterol or triglycerides circulate in the blood and gradually deposit in artery walls, narrowing them and raising cardiovascular risk.</p>
+          </section>
+
+          <section class="symptoms">
+            <span class="section-label">Common symptoms</span>
+            <ul class="symptom-list">
+          <li>Usually no symptoms</li>
+          <li>Fatty deposits under the skin in severe cases</li>
+          <li>Chest pain if arteries narrow significantly</li>
+          <li>Detected mainly through blood tests</li>
+            </ul>
+          </section>
+
+          <section class="foods">
+            <span class="section-label">On &amp; off the plate</span>
+            <div class="food-cols">
+              <div class="food-col avoid">
+                <h3>Foods to avoid</h3>
+                <ul>
+          <li>Saturated fats (fatty red meat, butter, fried foods)</li>
+          <li>Trans fats in packaged baked goods</li>
+          <li>Excess refined sugar</li>
+          <li>Organ meats high in dietary cholesterol</li>
+                </ul>
+              </div>
+              <div class="food-col safe">
+                <h3>Generally recommended</h3>
+                <ul>
+          <li>Soluble fiber (oats, beans, apples)</li>
+          <li>Fatty fish rich in omega-3s</li>
+          <li>Nuts and olive oil in place of saturated fats</li>
+          <li>Plant sterol-fortified foods</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="tip">
+            <span class="section-label">Management note</span>
+            <div class="tip-box">Swapping saturated fat for unsaturated fat tends to move cholesterol numbers more than cutting dietary cholesterol alone.</div>
+          </section>
+
+        <section class="related">
+          <span class="section-label">Related in Cardiovascular</span>
+          <div class="related-links">
+            <a href="#hypertension">Hypertension</a>
+          </div>
+        </section>
+        </div>
+        <div class="record-footer">
+          Reference entry only &mdash; always confirm dietary changes with a physician or registered dietitian familiar with your case.
+        </div>
+      </article>
+    </div>
+  </div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>The Restricted Table is an educational reference on conditions that require dietary restriction. It is not medical advice, and it is not a substitute for care from a physician or registered dietitian. Individual needs vary by severity, stage, and other conditions.</p>
+    <p><a href="#">&larr; Back to the full index</a></p>
+  </div>
+</footer>
+
+<script>
+
+(function () {
+  var chips = document.querySelectorAll('.chip');
+  var groups = document.querySelectorAll('.cat-group');
+
+  chips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      var cat = chip.getAttribute('data-cat');
+      var isActive = chip.classList.contains('active');
+      chips.forEach(function (c) { c.classList.remove('active'); });
+      if (isActive) {
+        groups.forEach(function (g) { g.classList.remove('hidden'); });
+        return;
+      }
+      chip.classList.add('active');
+      groups.forEach(function (g) {
+        var groupCat = g.getAttribute('data-cat');
+        g.classList.toggle('hidden', cat !== 'all' && groupCat !== cat);
+      });
+    });
+  });
+
+  var views = document.querySelectorAll('.view');
+  function showView(id) {
+    var target = document.getElementById('view-' + id);
+    if (!target) { id = 'home'; target = document.getElementById('view-home'); }
+    views.forEach(function (v) { v.classList.toggle('active', v === target); });
+    window.scrollTo(0, 0);
+  }
+  function routeFromHash() {
+    var id = location.hash ? location.hash.slice(1) : 'home';
+    showView(id);
+  }
+  window.addEventListener('hashchange', routeFromHash);
+  routeFromHash();
+})();
+
+</script>
+</body>
+</html>
