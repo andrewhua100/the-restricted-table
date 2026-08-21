@@ -6,6 +6,7 @@
     "start": "serve -s . -l $PORT"
   },
   "dependencies": {
+    "jsdom": "^30.0.1",
     "serve": "^14.2.1"
   }
 }

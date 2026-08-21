@@ -535,6 +535,175 @@ html[data-lang="zh"] .lang-toggle{
 .view{ display:none; }
 .view.active{ display:block; }
 
+/* ---------- food checker widget ---------- */
+:root{
+  --vgood: #2f6e4a;
+  --good: #4f6e37;
+  --mod:  #b0842e;
+  --bad:  #c15a3f;
+  --vbad: #a8402c;
+}
+.checker{ padding-top: 4px; }
+.checker-box{
+  border: 1px solid var(--rule-soft);
+  background: #fff;
+  padding: 22px 24px 24px;
+}
+.checker-intro{
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin: 0 0 16px;
+  max-width: 60ch;
+}
+.checker-form{
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.checker-input{
+  flex: 1 1 220px;
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  padding: 11px 14px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: var(--radius);
+}
+.checker-input:focus{
+  outline: none;
+  border-color: var(--accent);
+}
+.checker-btn{
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0 22px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: opacity .15s ease;
+  flex: 0 0 auto;
+}
+.checker-btn:hover{ opacity: .8; }
+.checker-examples{
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--ink-faint);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+}
+.checker-examples button{
+  font: inherit;
+  border: none;
+  background: none;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  padding: 0;
+}
+.checker-examples button:hover{ color: var(--accent); }
+
+.checker-result{
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule-soft);
+  display: none;
+}
+.checker-result.show{ display: block; }
+.result-head{
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+.result-food{
+  font-family: 'Fraunces', serif;
+  font-size: 19px;
+  font-weight: 500;
+}
+.result-badge{
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  border-radius: 999px;
+  color: #fff;
+  white-space: nowrap;
+}
+.result-badge.vgood{ background: var(--vgood); }
+.result-badge.good{ background: var(--good); }
+.result-badge.mod{ background: var(--mod); }
+.result-badge.bad{ background: var(--bad); }
+.result-badge.vbad{ background: var(--vbad); }
+.result-badge.unknown{ background: var(--ink-faint); }
+
+.result-bar-track{
+  height: 6px;
+  background: var(--rule-soft);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.result-bar-fill{
+  height: 100%;
+  border-radius: 999px;
+  transition: width .4s ease;
+}
+.result-bar-fill.vgood{ background: var(--vgood); }
+.result-bar-fill.good{ background: var(--good); }
+.result-bar-fill.mod{ background: var(--mod); }
+.result-bar-fill.bad{ background: var(--bad); }
+.result-bar-fill.vbad{ background: var(--vbad); }
+.result-bar-fill.unknown{ background: var(--ink-faint); }
+
+.result-pct{
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: var(--ink-faint);
+  margin: -12px 0 16px;
+}
+.result-reasons{
+  list-style: none;
+  margin: 0; padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.result-reasons li{
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  padding-left: 16px;
+  position: relative;
+}
+.result-reasons li::before{
+  content: '';
+  position: absolute;
+  left: 0; top: 7px;
+  width: 5px; height: 5px;
+  background: var(--accent);
+}
+.result-reasons li b{ color: var(--ink); }
+.result-empty-note{
+  font-size: 14px;
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+@media (max-width: 560px){
+  .checker-box{ padding: 18px 18px 20px; }
+}
+
 </style>
 </head>
 <body>
@@ -2087,6 +2256,619 @@ html[data-lang="zh"] .lang-toggle{
   window.addEventListener('hashchange', routeFromHash);
   routeFromHash();
 })();
+
+/* ---------- food checker ---------- */
+/* ==========================================================================
+   Food checker — "Is this food good for my condition?"
+   Rule-based, offline (no network calls). Tags foods with nutrient/property
+   flags, then scores them against a per-condition rule table.
+   ========================================================================== */
+(function () {
+
+  /* ---------- 1. condition-specific rules ----------
+     Each rule: { tag, weight, en, zh }
+     Positive weight = favorable, negative = unfavorable. */
+  var CONDITION_RULES = {
+    'type-1-diabetes': [
+      { tag:'sugar-high', weight:-35, en:'Added sugar raises blood glucose quickly, which matters most for insulin dosing.', zh:'添加糖会使血糖迅速升高,这对胰岛素剂量的把握尤为重要。' },
+      { tag:'refined-carb', weight:-25, en:'Refined carbohydrates digest fast and can spike blood sugar.', zh:'精制碳水化合物消化快,可能使血糖急剧升高。' },
+      { tag:'high-glycemic', weight:-15, en:'High-glycemic foods raise blood sugar more sharply than low-glycemic ones.', zh:'高血糖生成指数食物比低GI食物更容易使血糖骤升。' },
+      { tag:'fiber-high', weight:+20, en:'Fiber slows carbohydrate absorption and blunts blood-sugar spikes.', zh:'纤维能减缓碳水化合物吸收,减弱血糖峰值。' },
+      { tag:'unsat-fat-high', weight:+10, en:'Unsaturated fats have little direct effect on blood glucose.', zh:'不饱和脂肪对血糖几乎没有直接影响。' },
+      { tag:'protein-high', weight:+8, en:'Lean protein has minimal impact on blood glucose.', zh:'瘦蛋白对血糖影响很小。' }
+    ],
+    'type-2-diabetes': [
+      { tag:'sugar-high', weight:-35, en:'Added sugar and sweetened drinks are a leading driver of blood-sugar spikes.', zh:'添加糖和含糖饮料是导致血糖骤升的主要原因之一。' },
+      { tag:'refined-carb', weight:-30, en:'Refined carbohydrates and white flour digest quickly and worsen insulin resistance over time.', zh:'精制碳水化合物和白面粉消化快,长期会加重胰岛素抵抗。' },
+      { tag:'high-glycemic', weight:-15, en:'High-glycemic foods push blood sugar up sharply.', zh:'高血糖生成指数食物会使血糖骤升。' },
+      { tag:'fried', weight:-15, en:'Fried foods and trans fats are linked to worsening insulin resistance.', zh:'油炸食品和反式脂肪与胰岛素抵抗恶化有关。' },
+      { tag:'fiber-high', weight:+20, en:'Fiber slows glucose absorption and improves blood-sugar control.', zh:'纤维能减缓葡萄糖吸收,有助于控制血糖。' },
+      { tag:'unsat-fat-high', weight:+12, en:'Healthy fats like olive oil and nuts support better blood-sugar control.', zh:'橄榄油、坚果等健康脂肪有助于改善血糖控制。' },
+      { tag:'legumes-large', weight:+10, en:'Legumes are fiber-rich and digest slowly, helping steady blood sugar.', zh:'豆类富含纤维,消化缓慢,有助于稳定血糖。' }
+    ],
+    'pku': [
+      { tag:'protein-high', weight:-45, en:'High-protein foods contain phenylalanine, which the body can\u2019t break down in PKU.', zh:'高蛋白食物含苯丙氨酸,PKU患者体内无法正常分解。' },
+      { tag:'aspartame', weight:-40, en:'Aspartame breaks down into phenylalanine during digestion.', zh:'阿斯巴甜在消化过程中会分解为苯丙氨酸。' },
+      { tag:'dairy', weight:-30, en:'Dairy is naturally high in phenylalanine-containing protein.', zh:'乳制品天然含有较多苯丙氨酸蛋白质。' },
+      { tag:'low-protein', weight:+25, en:'Most fruits and vegetables are naturally low in phenylalanine.', zh:'大多数水果和蔬菜天然苯丙氨酸含量较低。' }
+    ],
+    'gout': [
+      { tag:'purine-high', weight:-40, en:'High-purine foods raise uric acid, which can trigger a gout flare.', zh:'高嘌呤食物会升高尿酸,可能诱发痛风发作。' },
+      { tag:'alcohol', weight:-30, en:'Alcohol, especially beer, raises uric acid and slows its excretion.', zh:'酒精(尤其是啤酒)会升高尿酸并减缓其排出。' },
+      { tag:'fructose-high', weight:-20, en:'High-fructose foods and drinks are linked to higher uric acid levels.', zh:'高果糖食物和饮料与较高的尿酸水平有关。' },
+      { tag:'vitamin-c-high', weight:+10, en:'Vitamin C may modestly help lower uric acid over time.', zh:'维生素C可能有助于逐渐适度降低尿酸。' },
+      { tag:'low-fat-dairy', weight:+15, en:'Low-fat dairy is associated with lower uric acid levels.', zh:'低脂乳制品与较低的尿酸水平有关。' }
+    ],
+    'hereditary-fructose-intolerance': [
+      { tag:'fructose-high', weight:-50, en:'Fructose can\u2019t be broken down properly and can trigger a severe reaction.', zh:'果糖无法被正常分解,可能引发严重反应。' },
+      { tag:'sugar-high', weight:-45, en:'Table sugar (sucrose) breaks down into fructose during digestion.', zh:'蔗糖在消化过程中会分解为果糖。' },
+      { tag:'glucose-based', weight:+20, en:'Glucose-based sweeteners are generally a safe substitute.', zh:'以葡萄糖为基础的甜味剂通常是安全的替代品。' }
+    ],
+    'celiac-disease': [
+      { tag:'gluten', weight:-60, en:'Contains gluten, which damages the small intestine in celiac disease.', zh:'含麸质,乳糜泻患者食用后会损伤小肠。' },
+      { tag:'gluten-free-grain', weight:+25, en:'Naturally gluten-free, so it\u2019s safe for celiac disease.', zh:'天然不含麸质,对乳糜泻患者是安全的。' }
+    ],
+    'crohns-disease': [
+      { tag:'fiber-high-raw', weight:-25, en:'Raw, high-fiber foods can be hard to digest and irritating during a flare.', zh:'生的高纤维食物在发作期可能难以消化并刺激肠道。' },
+      { tag:'fried', weight:-30, en:'Fried and fatty foods often worsen symptoms during a flare.', zh:'油炸和高脂食物在发作期通常会加重症状。' },
+      { tag:'spicy', weight:-20, en:'Spicy foods can irritate an already inflamed gut.', zh:'辛辣食物可能刺激已经发炎的肠道。' },
+      { tag:'alcohol', weight:-20, en:'Alcohol can irritate the digestive tract during a flare.', zh:'酒精在发作期可能刺激消化道。' },
+      { tag:'dairy', weight:-12, en:'Dairy can worsen symptoms if lactose intolerance is also present, which is common with Crohn\u2019s.', zh:'如果同时存在乳糖不耐受(克罗恩病患者常见),乳制品可能加重症状。' },
+      { tag:'cooked-low-fiber', weight:+20, en:'Cooked, low-fiber foods are generally easier to tolerate during a flare.', zh:'发作期间,煮熟的低纤维食物通常更容易耐受。' },
+      { tag:'lean-protein', weight:+15, en:'Lean protein is gentle on the gut and supports healing.', zh:'瘦蛋白对肠道温和,有助于修复。' },
+      { tag:'omega3', weight:+12, en:'Omega-3s may offer some anti-inflammatory benefit.', zh:'Omega-3可能具有一定的抗炎作用。' }
+    ],
+    'ulcerative-colitis': [
+      { tag:'fiber-high-raw', weight:-25, en:'Raw, high-fiber foods can be abrasive to an inflamed colon during a flare.', zh:'生的高纤维食物在发作期可能对发炎的结肠造成刺激。' },
+      { tag:'carbonated', weight:-15, en:'Carbonated drinks can add gas and discomfort during a flare.', zh:'碳酸饮料在发作期可能增加胀气和不适。' },
+      { tag:'alcohol', weight:-20, en:'Alcohol can irritate the colon lining.', zh:'酒精可能刺激结肠黏膜。' },
+      { tag:'spicy', weight:-15, en:'Spicy foods can aggravate an inflamed colon.', zh:'辛辣食物可能加重结肠炎症。' },
+      { tag:'cooked-low-fiber', weight:+20, en:'Low-residue, cooked foods are usually gentler during a flare.', zh:'发作期间,低渣、煮熟的食物通常更温和。' },
+      { tag:'lean-protein', weight:+15, en:'Lean protein is easy to digest and supports recovery.', zh:'瘦蛋白易消化,有助于恢复。' },
+      { tag:'omega3', weight:+15, en:'Omega-3-rich fish may help modestly with inflammation.', zh:'富含Omega-3的鱼类可能对炎症有一定帮助。' }
+    ],
+    'ibs': [
+      { tag:'fodmap-high', weight:-45, en:'High-FODMAP foods ferment in the gut and are a common IBS trigger.', zh:'高FODMAP食物在肠道内发酵,是IBS的常见诱因。' },
+      { tag:'legumes-large', weight:-20, en:'Legumes are high-FODMAP in larger portions and can cause bloating.', zh:'豆类大量食用属于高FODMAP,可能引起腹胀。' },
+      { tag:'artificial-sweetener', weight:-30, en:'Sugar alcohols like sorbitol are poorly absorbed and can cause bloating or diarrhea.', zh:'山梨醇等糖醇难以吸收,可能引起腹胀或腹泻。' },
+      { tag:'caffeine', weight:-15, en:'Caffeine can stimulate the gut and worsen IBS symptoms.', zh:'咖啡因会刺激肠道,可能加重IBS症状。' },
+      { tag:'alcohol', weight:-15, en:'Alcohol is a common IBS trigger for many people.', zh:'酒精是许多IBS患者的常见诱因。' },
+      { tag:'fodmap-low', weight:+20, en:'Low-FODMAP foods are generally well tolerated.', zh:'低FODMAP食物通常耐受性较好。' },
+      { tag:'peppermint', weight:+15, en:'Peppermint may relax gut muscles and ease IBS symptoms.', zh:'薄荷可能放松肠道肌肉,缓解IBS症状。' }
+    ],
+    'gerd': [
+      { tag:'acidic', weight:-30, en:'Acidic foods can relax the lower esophageal sphincter and worsen reflux.', zh:'酸性食物可能使食管下括约肌松弛,加重反流。' },
+      { tag:'spicy', weight:-20, en:'Spicy foods commonly trigger heartburn.', zh:'辛辣食物是常见的烧心诱因。' },
+      { tag:'fried', weight:-25, en:'Fried, fatty foods slow stomach emptying and increase reflux.', zh:'油炸高脂食物会延缓胃排空,增加反流。' },
+      { tag:'caffeine', weight:-20, en:'Caffeine can relax the esophageal sphincter.', zh:'咖啡因可能使食管括约肌松弛。' },
+      { tag:'alcohol', weight:-20, en:'Alcohol relaxes the sphincter and irritates the esophagus.', zh:'酒精会使括约肌松弛并刺激食管。' },
+      { tag:'carbonated', weight:-15, en:'Carbonation increases stomach pressure and belching, which can push acid upward.', zh:'碳酸会增加胃内压力并引发嗳气,可能将胃酸推向上方。' },
+      { tag:'chocolate-mint', weight:-25, en:'Chocolate and mint relax the lower esophageal sphincter, promoting reflux.', zh:'巧克力和薄荷会使食管下括约肌松弛,促进反流。' },
+      { tag:'lean-protein', weight:+15, en:'Lean protein is easier on the stomach than fatty meats.', zh:'瘦蛋白比高脂肉类更容易消化。' },
+      { tag:'non-citrus-fruit', weight:+15, en:'Non-citrus fruit is gentler on a sensitive esophagus.', zh:'非柑橘类水果对敏感的食管更温和。' },
+      { tag:'oatmeal', weight:+15, en:'Oatmeal is bland and can absorb stomach acid, easing reflux.', zh:'燕麦口味温和,能吸收胃酸,有助缓解反流。' },
+      { tag:'ginger', weight:+12, en:'Ginger may help calm the digestive tract.', zh:'生姜可能有助于舒缓消化道。' }
+    ],
+    'peanut-tree-nut-allergy': [
+      { tag:'peanut', weight:-95, en:'Contains peanuts \u2014 a direct allergen that can trigger a severe reaction.', zh:'含花生,属于直接过敏原,可能引发严重反应。' },
+      { tag:'tree-nut', weight:-95, en:'Contains tree nuts \u2014 a direct allergen that can trigger a severe reaction.', zh:'含坚果,属于直接过敏原,可能引发严重反应。' },
+      { tag:'shared-equipment', weight:-25, en:'Often processed on equipment shared with nuts, risking cross-contact.', zh:'常与坚果共用生产设备加工,存在交叉接触风险。' },
+      { tag:'seed-butter', weight:+25, en:'Seed-based butters are a common, safe substitute for nut butters.', zh:'种子酱是坚果酱常见且安全的替代品。' }
+    ],
+    'lactose-intolerance': [
+      { tag:'dairy', weight:-40, en:'Contains lactose, which can cause bloating, gas, and diarrhea without enough lactase.', zh:'含乳糖,乳糖酶不足时会引起腹胀、胀气和腹泻。' },
+      { tag:'aged-cheese', weight:+15, en:'Aging breaks down much of the lactose, so hard cheeses are often better tolerated.', zh:'熟成过程会分解大部分乳糖,因此硬质奶酪通常更易耐受。' },
+      { tag:'lactose-free', weight:+30, en:'Lactose has been removed or broken down, so it\u2019s generally well tolerated.', zh:'乳糖已被去除或分解,通常耐受性良好。' },
+      { tag:'plant-milk', weight:+25, en:'Plant-based milk alternatives contain no lactose.', zh:'植物基牛奶替代品不含乳糖。' }
+    ],
+    'histamine-intolerance': [
+      { tag:'histamine-high', weight:-45, en:'High-histamine foods can trigger symptoms in histamine intolerance.', zh:'高组胺食物可能引发组胺不耐受症状。' },
+      { tag:'leftovers', weight:-30, en:'Histamine builds up in food the longer it\u2019s stored, even in the fridge.', zh:'食物存放时间越长(即使冷藏),组胺含量也会越高。' },
+      { tag:'fresh', weight:+20, en:'Fresh, quickly-eaten food has lower histamine content.', zh:'新鲜、尽快食用的食物组胺含量较低。' }
+    ],
+    'eosinophilic-esophagitis': [
+      { tag:'dairy', weight:-35, en:'Dairy is one of the most common EoE triggers.', zh:'乳制品是EoE最常见的诱因之一。' },
+      { tag:'wheat', weight:-35, en:'Wheat is one of the most common EoE triggers.', zh:'小麦是EoE最常见的诱因之一。' },
+      { tag:'egg', weight:-35, en:'Egg is one of the most common EoE triggers.', zh:'鸡蛋是EoE最常见的诱因之一。' },
+      { tag:'soy', weight:-30, en:'Soy is a common EoE trigger.', zh:'大豆是EoE的常见诱因。' },
+      { tag:'peanut', weight:-30, en:'Peanut is a common EoE trigger.', zh:'花生是EoE的常见诱因。' },
+      { tag:'shellfish', weight:-30, en:'Shellfish is a common EoE trigger.', zh:'贝类海鲜是EoE的常见诱因。' }
+    ],
+    'chronic-kidney-disease': [
+      { tag:'potassium-high', weight:-35, en:'High-potassium foods can be dangerous when kidneys can\u2019t filter potassium well.', zh:'肾脏无法有效过滤钾时,高钾食物可能带来危险。' },
+      { tag:'phosphorus-high', weight:-35, en:'High-phosphorus foods can build up in the blood as kidney function declines.', zh:'肾功能下降时,高磷食物可能在血液中蓄积。' },
+      { tag:'sodium-high', weight:-30, en:'Excess sodium raises blood pressure and strains the kidneys further.', zh:'过量的钠会升高血压,进一步加重肾脏负担。' },
+      { tag:'protein-high', weight:-15, en:'High-protein diets can add extra workload for the kidneys, especially in later stages.', zh:'高蛋白饮食可能增加肾脏负担,尤其在病情较重阶段。' },
+      { tag:'potassium-low', weight:+20, en:'Lower-potassium foods are gentler on impaired kidneys.', zh:'低钾食物对功能受损的肾脏更温和。' },
+      { tag:'low-sodium', weight:+20, en:'Lower-sodium foods help manage blood pressure and fluid balance.', zh:'低钠食物有助于控制血压和体液平衡。' }
+    ],
+    'wilsons-disease': [
+      { tag:'copper-high', weight:-45, en:'High-copper foods add to the toxic copper buildup in Wilson\u2019s disease.', zh:'高铜食物会加重威尔逊病中毒性铜的蓄积。' },
+      { tag:'low-copper', weight:+15, en:'Naturally low in copper, easier for the body to manage.', zh:'天然铜含量较低,身体更容易应对。' }
+    ],
+    'hemochromatosis': [
+      { tag:'iron-high', weight:-40, en:'Iron-rich foods add to the excess iron already building up in the body.', zh:'富含铁的食物会加重体内已经过量蓄积的铁。' },
+      { tag:'vitamin-c-high', weight:-20, en:'Vitamin C significantly increases iron absorption from food, especially if eaten with iron-rich meals.', zh:'维生素C会显著增加食物中铁的吸收,尤其是与富铁食物同食时。' },
+      { tag:'tea-coffee', weight:+20, en:'Compounds in tea and coffee reduce iron absorption when had with meals.', zh:'茶和咖啡中的成分若与正餐同食,能减少铁的吸收。' },
+      { tag:'calcium-high', weight:+10, en:'Calcium can modestly reduce iron absorption when eaten together.', zh:'钙与铁同食可适度减少铁的吸收。' },
+      { tag:'alcohol', weight:-15, en:'Alcohol adds extra strain on a liver already stressed by iron overload.', zh:'酒精会给已因铁超载而承压的肝脏带来额外负担。' }
+    ],
+    'hypertension': [
+      { tag:'sodium-high', weight:-40, en:'Excess sodium makes the body retain fluid, which raises blood pressure.', zh:'过量的钠会使身体潴留水分,从而升高血压。' },
+      { tag:'processed', weight:-20, en:'Processed and cured foods are typically loaded with hidden sodium.', zh:'加工和腌制食品通常含有大量隐藏的钠。' },
+      { tag:'alcohol', weight:-20, en:'Excess alcohol raises blood pressure over time.', zh:'过量饮酒会随着时间升高血压。' },
+      { tag:'potassium-high', weight:+25, en:'Potassium helps the body excrete sodium and relax blood vessel walls.', zh:'钾有助于身体排出钠并放松血管壁。' }
+    ],
+    'hyperlipidemia': [
+      { tag:'sat-fat-high', weight:-35, en:'Saturated fat raises LDL (\u201cbad\u201d) cholesterol.', zh:'饱和脂肪会升高LDL(“坏”)胆固醇。' },
+      { tag:'trans-fat', weight:-50, en:'Trans fats raise LDL cholesterol and lower protective HDL cholesterol.', zh:'反式脂肪会升高LDL胆固醇,同时降低具有保护作用的HDL胆固醇。' },
+      { tag:'cholesterol-high', weight:-12, en:'Dietary cholesterol has a modest effect on blood cholesterol for most people.', zh:'对大多数人来说,膳食胆固醇对血液胆固醇的影响相对适中。' },
+      { tag:'fiber-high', weight:+25, en:'Soluble fiber binds cholesterol in the gut and helps carry it out of the body.', zh:'可溶性纤维能在肠道中结合胆固醇并帮助将其排出体外。' },
+      { tag:'omega3', weight:+25, en:'Omega-3 fats help lower triglycerides and support heart health.', zh:'Omega-3脂肪有助于降低甘油三酯并支持心脏健康。' },
+      { tag:'unsat-fat-high', weight:+18, en:'Unsaturated fats can help lower LDL cholesterol when they replace saturated fat.', zh:'不饱和脂肪替代饱和脂肪时,有助于降低LDL胆固醇。' },
+      { tag:'plant-sterol', weight:+20, en:'Plant sterols block some cholesterol absorption in the gut.', zh:'植物固醇能阻断肠道对部分胆固醇的吸收。' }
+    ]
+  };
+
+  /* small, condition-agnostic nudges so unlisted foods still score sensibly */
+  var UNIVERSAL_RULES = [
+    { tag:'sugar-high', weight:-8, en:'Contains added sugar.', zh:'含添加糖。' },
+    { tag:'fried', weight:-8, en:'Frying adds extra fat and calories.', zh:'油炸会增加额外的脂肪和热量。' },
+    { tag:'trans-fat', weight:-10, en:'Contains trans fat, generally best minimized by everyone.', zh:'含反式脂肪,一般建议所有人都尽量减少摄入。' },
+    { tag:'processed', weight:-6, en:'A processed food, typically higher in additives and sodium.', zh:'属于加工食品,通常添加剂和钠含量较高。' },
+    { tag:'fiber-high', weight:+6, en:'A good source of fiber.', zh:'纤维含量丰富。' },
+    { tag:'fresh', weight:+4, en:'A fresh, minimally processed food.', zh:'新鲜且加工程度较低。' },
+    { tag:'unsat-fat-high', weight:+4, en:'Contains unsaturated ("healthy") fats.', zh:'含不饱和(“健康”)脂肪。' },
+    { tag:'sat-fat-high', weight:-4, en:'Higher in saturated fat.', zh:'饱和脂肪含量较高。' }
+  ];
+
+  /* ---------- 2. common foods & their tags ---------- */
+  var FOOD_TAGS = {
+    'banana': ['potassium-high','fiber-high','fructose-high','fresh','non-citrus-fruit'],
+    'orange': ['vitamin-c-high','acidic','potassium-high','fiber-high','fresh'],
+    'apple': ['fiber-high','sugar-high','fresh','low-copper','non-citrus-fruit'],
+    'grapes': ['sugar-high','fructose-high','fresh','non-citrus-fruit'],
+    'watermelon': ['potassium-high','fresh','non-citrus-fruit','high-glycemic'],
+    'mango': ['fructose-high','sugar-high','fresh','non-citrus-fruit'],
+    'pineapple': ['acidic','sugar-high','fresh'],
+    'cherries': ['vitamin-c-high','fresh','low-copper','non-citrus-fruit','fiber-high'],
+    'lemon': ['acidic','vitamin-c-high','fresh'],
+    'lime': ['acidic','vitamin-c-high','fresh'],
+    'grapefruit': ['acidic','vitamin-c-high','fresh'],
+    'pear': ['fiber-high','fresh','non-citrus-fruit'],
+    'plum': ['fiber-high','fresh','non-citrus-fruit'],
+    'dried fruit': ['sugar-high','potassium-high','fructose-high','fiber-high'],
+    'avocado': ['unsat-fat-high','potassium-high','fiber-high','fresh','low-copper'],
+    'tomato': ['acidic','potassium-high','vitamin-c-high','fresh'],
+    'melon': ['non-citrus-fruit','potassium-high','fresh'],
+    'berries': ['fiber-high','vitamin-c-high','fresh','low-copper','non-citrus-fruit'],
+    'strawberries': ['fiber-high','vitamin-c-high','fresh','non-citrus-fruit'],
+    'blueberries': ['fiber-high','vitamin-c-high','fresh','low-copper','non-citrus-fruit'],
+
+    'potato': ['potassium-high','high-glycemic','fresh'],
+    'sweet potato': ['fiber-high','potassium-high','fresh'],
+    'spinach': ['potassium-high','fiber-high','fresh','iron-high'],
+    'kale': ['potassium-high','fiber-high','vitamin-c-high','fresh'],
+    'broccoli': ['fiber-high','fresh','vitamin-c-high'],
+    'cauliflower': ['fiber-high','potassium-low','fresh'],
+    'cabbage': ['fiber-high','potassium-low','fresh'],
+    'carrot': ['fiber-high','fresh','potassium-low'],
+    'onion': ['fodmap-high','fresh'],
+    'garlic': ['fodmap-high','fresh'],
+    'bell pepper': ['vitamin-c-high','fiber-high','potassium-low','fresh'],
+    'mushroom': ['copper-high','fodmap-high','fresh'],
+    'cucumber': ['fresh','fodmap-low','fiber-low'],
+    'lettuce': ['fresh','fodmap-low','fiber-low','potassium-low'],
+    'corn': ['fiber-high','high-glycemic','fodmap-high'],
+    'peas': ['fiber-high','protein-high','fodmap-high'],
+    'beans': ['fiber-high','protein-high','fodmap-high','legumes-large','purine-high'],
+    'lentils': ['fiber-high','protein-high','fodmap-high','legumes-large','purine-high'],
+    'chickpeas': ['fiber-high','protein-high','fodmap-high','legumes-large','purine-high'],
+    'soybeans': ['protein-high','soy','fodmap-high','legumes-large'],
+    'edamame': ['protein-high','soy','fodmap-high'],
+    'tofu': ['protein-high','soy','unsat-fat-high','low-copper'],
+
+    'white bread': ['refined-carb','high-glycemic','gluten','wheat','sodium-high','processed'],
+    'whole wheat bread': ['fiber-high','gluten','wheat','processed'],
+    'white rice': ['refined-carb','high-glycemic','gluten-free-grain'],
+    'brown rice': ['fiber-high','gluten-free-grain','low-copper'],
+    'quinoa': ['fiber-high','gluten-free-grain','protein-high'],
+    'oats': ['fiber-high','gluten-free-grain','oatmeal'],
+    'oatmeal': ['fiber-high','gluten-free-grain','oatmeal'],
+    'pasta': ['refined-carb','high-glycemic','gluten','wheat','processed'],
+    'gluten free pasta': ['gluten-free-grain','high-glycemic'],
+    'barley': ['gluten','wheat','fiber-high'],
+    'rye': ['gluten','wheat','fiber-high'],
+    'cereal': ['iron-high','sugar-high','refined-carb','processed'],
+    'popcorn': ['fiber-high','gluten-free-grain','fresh'],
+
+    'chicken': ['protein-high','lean-protein','purine-high'],
+    'beef': ['protein-high','sat-fat-high','iron-high','purine-high','cholesterol-high'],
+    'pork': ['protein-high','sat-fat-high','purine-high'],
+    'lamb': ['protein-high','sat-fat-high','purine-high'],
+    'liver': ['purine-high','copper-high','iron-high','cholesterol-high','protein-high'],
+    'organ meat': ['purine-high','copper-high','iron-high','cholesterol-high','protein-high'],
+    'bacon': ['sat-fat-high','sodium-high','processed','cured','purine-high'],
+    'sausage': ['sat-fat-high','sodium-high','processed','cured','purine-high'],
+    'deli meat': ['sodium-high','processed','cured'],
+    'ham': ['sodium-high','processed','cured'],
+    'salami': ['sodium-high','processed','cured','histamine-high'],
+    'salmon': ['omega3','lean-protein','unsat-fat-high','protein-high','purine-high'],
+    'tuna': ['omega3','lean-protein','protein-high','purine-high','histamine-high'],
+    'sardines': ['omega3','purine-high','calcium-high','protein-high'],
+    'shrimp': ['shellfish','purine-high','cholesterol-high','protein-high'],
+    'oysters': ['shellfish','purine-high','copper-high','iron-high'],
+    'crab': ['shellfish','purine-high','iron-high','protein-high'],
+    'lobster': ['shellfish','purine-high','cholesterol-high','protein-high'],
+    'mussels': ['shellfish','purine-high','iron-high'],
+    'eggs': ['egg','protein-high','cholesterol-high'],
+
+    'milk': ['dairy','calcium-high','protein-high','potassium-high'],
+    'cheese': ['dairy','aged-cheese','sat-fat-high','sodium-high','calcium-high','histamine-high','copper-high'],
+    'soft cheese': ['dairy','sat-fat-high','histamine-high'],
+    'yogurt': ['dairy','calcium-high','protein-high'],
+    'ice cream': ['dairy','sugar-high','sat-fat-high'],
+    'butter': ['sat-fat-high','dairy','cholesterol-high'],
+    'cream': ['dairy','sat-fat-high','cholesterol-high'],
+    'lactose free milk': ['lactose-free','calcium-high','protein-high'],
+    'almond milk': ['plant-milk','lactose-free','unsat-fat-high'],
+    'soy milk': ['plant-milk','lactose-free','soy','protein-high'],
+    'oat milk': ['plant-milk','lactose-free'],
+
+    'peanuts': ['peanut','protein-high','unsat-fat-high','purine-high'],
+    'peanut butter': ['peanut','protein-high','unsat-fat-high'],
+    'almonds': ['tree-nut','unsat-fat-high','fiber-high','copper-high','protein-high'],
+    'walnuts': ['tree-nut','omega3','unsat-fat-high','copper-high'],
+    'cashews': ['tree-nut','copper-high','unsat-fat-high'],
+    'pistachios': ['tree-nut','copper-high','unsat-fat-high','potassium-high'],
+    'sunflower seeds': ['copper-high','unsat-fat-high','seed-butter'],
+    'pumpkin seeds': ['copper-high','unsat-fat-high','seed-butter'],
+    'sesame': ['copper-high','unsat-fat-high'],
+
+    'candy': ['sugar-high','high-glycemic','processed'],
+    'chocolate': ['sugar-high','copper-high','chocolate-mint','caffeine','histamine-high'],
+    'soda': ['sugar-high','carbonated','fructose-high','phosphorus-high','processed'],
+    'diet soda': ['artificial-sweetener','carbonated'],
+    'fruit juice': ['sugar-high','fructose-high','vitamin-c-high','acidic'],
+    'honey': ['sugar-high','fructose-high'],
+    'table sugar': ['sugar-high','fructose-high'],
+    'pastries': ['refined-carb','sugar-high','trans-fat','gluten','wheat','processed'],
+    'cookies': ['sugar-high','refined-carb','trans-fat','gluten','wheat','processed'],
+    'fried chicken': ['fried','sat-fat-high','sodium-high','processed'],
+    'french fries': ['fried','high-glycemic','sodium-high','potassium-high','processed'],
+    'chips': ['fried','processed','sodium-high','high-glycemic'],
+    'fast food burger': ['processed','sat-fat-high','sodium-high','fried','gluten','wheat'],
+    'pizza': ['gluten','wheat','dairy','sodium-high','sat-fat-high','processed'],
+
+    'coffee': ['caffeine','tea-coffee','acidic'],
+    'tea': ['caffeine','tea-coffee'],
+    'beer': ['alcohol','gluten','wheat','purine-high','carbonated','fructose-high'],
+    'wine': ['alcohol','histamine-high'],
+    'spirits': ['alcohol'],
+    'vodka': ['alcohol'],
+    'whiskey': ['alcohol'],
+    'energy drink': ['caffeine','sugar-high','carbonated'],
+    'sparkling water': ['carbonated','fresh'],
+    'kombucha': ['histamine-high','carbonated','fresh'],
+
+    'soy sauce': ['sodium-high','soy','gluten','histamine-high','fermented'],
+    'hot sauce': ['spicy'],
+    'ketchup': ['sugar-high','acidic','sodium-high','processed'],
+    'olive oil': ['unsat-fat-high','plant-sterol'],
+    'canola oil': ['unsat-fat-high'],
+    'sauerkraut': ['histamine-high','fermented','fiber-high'],
+    'kimchi': ['histamine-high','fermented','spicy'],
+    'miso': ['histamine-high','fermented','soy','sodium-high'],
+    'mint': ['chocolate-mint','fresh'],
+    'peppermint tea': ['peppermint','chocolate-mint','fresh'],
+    'ginger tea': ['ginger','fresh'],
+    'ginger': ['ginger','fresh']
+  };
+
+  /* common alternate names -> canonical FOOD_TAGS key */
+  var ALIASES = {
+    'bananas':'banana','oranges':'orange','apples':'apple','grape':'grapes',
+    'cherry':'cherries','lemons':'lemon','limes':'lime','pears':'pear','plums':'plum',
+    'raisins':'dried fruit','prunes':'dried fruit','avocados':'avocado','tomatoes':'tomato',
+    'cantaloupe':'melon','honeydew':'melon','strawberry':'strawberries','blueberry':'blueberries',
+    'potatoes':'potato','sweet potatoes':'sweet potato','yam':'sweet potato',
+    'mushrooms':'mushroom','onions':'onion','peppers':'bell pepper','cucumbers':'cucumber',
+    'bean':'beans','black beans':'beans','kidney beans':'beans','pinto beans':'beans',
+    'lentil':'lentils','chickpea':'chickpeas','garbanzo beans':'chickpeas',
+    'soybean':'soybeans','bread':'white bread','wheat bread':'whole wheat bread',
+    'brown bread':'whole wheat bread','rice':'white rice','spaghetti':'pasta','noodles':'pasta',
+    'gluten-free pasta':'gluten free pasta','corn flakes':'cereal','fortified cereal':'cereal',
+    'chicken breast':'chicken','beef steak':'beef','steak':'beef','ground beef':'beef',
+    'red meat':'beef','pork chop':'pork','organ meats':'organ meat','liver pate':'liver',
+    'hot dog':'sausage','hotdog':'sausage','salami slices':'salami','prosciutto':'ham',
+    'cold cuts':'deli meat','lunch meat':'deli meat','fish':'salmon','sardine':'sardines',
+    'shellfish':'shrimp','clams':'shrimp','oyster':'oysters','mussel':'mussels',
+    'egg':'eggs','fried eggs':'eggs','milk chocolate':'chocolate','dark chocolate':'chocolate',
+    'cola':'soda','coke':'soda','pepsi':'soda','pop':'soda','soda pop':'soda','soft drink':'soda',
+    'orange juice':'fruit juice','apple juice':'fruit juice','sugar':'table sugar',
+    'brown sugar':'table sugar','white sugar':'table sugar','icecream':'ice cream',
+    'french fry':'french fries','fries':'french fries','crisps':'chips','burger':'fast food burger',
+    'hamburger':'fast food burger','cheeseburger':'fast food burger','wines':'wine',
+    'red wine':'wine','white wine':'wine','whisky':'whiskey','rum':'spirits','gin':'spirits',
+    'black tea':'tea','green tea':'tea','herbal tea':'ginger tea','parmesan':'cheese',
+    'cheddar':'cheese','mozzarella':'soft cheese','brie':'soft cheese','feta':'soft cheese',
+    'greek yogurt':'yogurt','yoghurt':'yogurt','almond':'almonds','walnut':'walnuts',
+    'cashew':'cashews','pistachio':'pistachios','peanut':'peanuts'
+  };
+
+  /* ---------- 3. matching helpers ---------- */
+  function normalize(s){
+    return (s || '').toLowerCase().trim().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function singularize(w){
+    if (w.length > 3 && w.endsWith('ies')) return w.slice(0, -3) + 'y';
+    if (w.length > 3 && w.endsWith('es')) return w.slice(0, -2);
+    if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) return w.slice(0, -1);
+    return w;
+  }
+  function lookup(key){
+    if (FOOD_TAGS[key]) return { key: key, tags: FOOD_TAGS[key] };
+    if (ALIASES[key] && FOOD_TAGS[ALIASES[key]]) return { key: ALIASES[key], tags: FOOD_TAGS[ALIASES[key]] };
+    return null;
+  }
+  function findFood(query){
+    var q = normalize(query);
+    if (!q) return null;
+    var direct = lookup(q);
+    if (direct) return direct;
+    var qs = singularize(q);
+    direct = lookup(qs);
+    if (direct) return direct;
+
+    var bestKey = null, bestLen = 0;
+    Object.keys(FOOD_TAGS).forEach(function (k) {
+      if ((q.indexOf(k) !== -1 || k.indexOf(q) !== -1) && k.length > bestLen) {
+        bestKey = k; bestLen = k.length;
+      }
+    });
+    Object.keys(ALIASES).forEach(function (a) {
+      if ((q.indexOf(a) !== -1 || a.indexOf(q) !== -1) && a.length > bestLen) {
+        bestKey = ALIASES[a]; bestLen = a.length;
+      }
+    });
+    if (bestKey) return { key: bestKey, tags: FOOD_TAGS[bestKey] };
+    return null;
+  }
+
+  /* ---------- 4. scoring ---------- */
+  function scoreFood(tags, conditionId){
+    var rules = CONDITION_RULES[conditionId] || [];
+    var score = 60;
+    var reasons = [];
+    rules.forEach(function (r) {
+      if (tags.indexOf(r.tag) !== -1) { score += r.weight; reasons.push(r); }
+    });
+    UNIVERSAL_RULES.forEach(function (r) {
+      if (tags.indexOf(r.tag) !== -1 && !rules.some(function (cr) { return cr.tag === r.tag; })) {
+        score += r.weight; reasons.push(r);
+      }
+    });
+    score = Math.max(2, Math.min(98, score));
+    reasons.sort(function (a, b) { return Math.abs(b.weight) - Math.abs(a.weight); });
+    return { score: score, reasons: reasons.slice(0, 4) };
+  }
+  function levelFor(score){
+    if (score >= 85) return { en:'Very good', zh:'非常好', cls:'vgood' };
+    if (score >= 65) return { en:'Good', zh:'好', cls:'good' };
+    if (score >= 40) return { en:'Moderate', zh:'适中', cls:'mod' };
+    if (score >= 20) return { en:'Bad', zh:'不好', cls:'bad' };
+    return { en:'Very bad', zh:'非常不好', cls:'vbad' };
+  }
+
+  /* ---------- 5. UI ---------- */
+  var UI = {
+    label: { en:'Check a food', zh:'查询某种食物' },
+    intro: { en:'Type a food to see how it fits with this condition.', zh:'输入一种食物,查看它是否适合该病症。' },
+    placeholder: { en:'e.g. banana, bacon, oat milk\u2026', zh:'例如:香蕉、培根、燕麦奶……' },
+    button: { en:'Check', zh:'查询' },
+    tryLabel: { en:'Try:', zh:'试试:' },
+    notFound: { en:'not in our database yet', zh:'尚未收录该食物' },
+    notFoundNote: {
+      en:'We don\u2019t have specific guidance for this one. That doesn\u2019t mean it\u2019s unsafe \u2014 check the avoid/recommended lists above, or ask your physician or dietitian.',
+      zh:'我们目前没有关于这一食物的具体建议。这并不代表它不安全——请参考上方的“宜与忌”列表,或咨询医生或注册营养师。'
+    },
+    of100: { en:'out of 100', zh:'满分100' }
+  };
+
+  function currentLang(){
+    return document.documentElement.getAttribute('data-lang') === 'zh' ? 'zh' : 'en';
+  }
+
+  var EXAMPLE_FOODS = ['banana', 'bacon', 'white bread', 'salmon', 'cheese', 'soda'];
+
+  function buildWidget(conditionId){
+    var box = document.createElement('section');
+    box.className = 'checker';
+    box.setAttribute('data-checker', conditionId);
+
+    var label = document.createElement('span');
+    label.className = 'section-label';
+    label.setAttribute('data-zh', UI.label.zh);
+    label.textContent = UI.label.en;
+    box.appendChild(label);
+
+    var inner = document.createElement('div');
+    inner.className = 'checker-box';
+
+    var intro = document.createElement('p');
+    intro.className = 'checker-intro';
+    intro.setAttribute('data-zh', UI.intro.zh);
+    intro.textContent = UI.intro.en;
+    inner.appendChild(intro);
+
+    var form = document.createElement('form');
+    form.className = 'checker-form';
+    form.setAttribute('autocomplete', 'off');
+
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'checker-input';
+    input.setAttribute('data-zh-placeholder', UI.placeholder.zh);
+    input.setAttribute('placeholder', UI.placeholder.en);
+
+    var btn = document.createElement('button');
+    btn.type = 'submit';
+    btn.className = 'checker-btn';
+    btn.setAttribute('data-zh', UI.button.zh);
+    btn.textContent = UI.button.en;
+
+    form.appendChild(input);
+    form.appendChild(btn);
+    inner.appendChild(form);
+
+    var examples = document.createElement('div');
+    examples.className = 'checker-examples';
+    var tryLabel = document.createElement('span');
+    tryLabel.setAttribute('data-zh', UI.tryLabel.zh);
+    tryLabel.textContent = UI.tryLabel.en;
+    examples.appendChild(tryLabel);
+    EXAMPLE_FOODS.forEach(function (f, i) {
+      var eb = document.createElement('button');
+      eb.type = 'button';
+      eb.textContent = f;
+      eb.addEventListener('click', function () { input.value = f; runCheck(); });
+      examples.appendChild(eb);
+      if (i < EXAMPLE_FOODS.length - 1) examples.appendChild(document.createTextNode(''));
+    });
+    inner.appendChild(examples);
+
+    var result = document.createElement('div');
+    result.className = 'checker-result';
+    inner.appendChild(result);
+
+    box.appendChild(inner);
+
+    var lastQuery = null;
+
+    function render(){
+      if (lastQuery === null) return;
+      var lang = currentLang();
+      var query = lastQuery;
+      var food = findFood(query);
+      result.innerHTML = '';
+
+      if (!food) {
+        var headEmpty = document.createElement('div');
+        headEmpty.className = 'result-head';
+        var nameEl = document.createElement('span');
+        nameEl.className = 'result-food';
+        nameEl.textContent = query;
+        var badgeEl = document.createElement('span');
+        badgeEl.className = 'result-badge unknown';
+        badgeEl.textContent = lang === 'zh' ? UI.notFound.zh : UI.notFound.en;
+        headEmpty.appendChild(nameEl);
+        headEmpty.appendChild(badgeEl);
+        var note = document.createElement('p');
+        note.className = 'result-empty-note';
+        note.textContent = lang === 'zh' ? UI.notFoundNote.zh : UI.notFoundNote.en;
+        result.appendChild(headEmpty);
+        result.appendChild(note);
+        result.classList.add('show');
+        return;
+      }
+
+      var scored = scoreFood(food.tags, conditionId);
+      var level = levelFor(scored.score);
+
+      var head = document.createElement('div');
+      head.className = 'result-head';
+      var name = document.createElement('span');
+      name.className = 'result-food';
+      name.textContent = query.charAt(0).toUpperCase() + query.slice(1);
+      var badge = document.createElement('span');
+      badge.className = 'result-badge ' + level.cls;
+      badge.textContent = lang === 'zh' ? level.zh : level.en;
+      head.appendChild(name);
+      head.appendChild(badge);
+      result.appendChild(head);
+
+      var track = document.createElement('div');
+      track.className = 'result-bar-track';
+      var fill = document.createElement('div');
+      fill.className = 'result-bar-fill ' + level.cls;
+      fill.style.width = scored.score + '%';
+      track.appendChild(fill);
+      result.appendChild(track);
+
+      var pct = document.createElement('p');
+      pct.className = 'result-pct';
+      pct.textContent = scored.score + ' ' + (lang === 'zh' ? UI.of100.zh : UI.of100.en);
+      result.appendChild(pct);
+
+      var reasonsWrap = document.createElement('ul');
+      reasonsWrap.className = 'result-reasons';
+      if (scored.reasons.length) {
+        scored.reasons.forEach(function (r) {
+          var li = document.createElement('li');
+          li.textContent = lang === 'zh' ? r.zh : r.en;
+          reasonsWrap.appendChild(li);
+        });
+      } else {
+        var li2 = document.createElement('li');
+        li2.textContent = lang === 'zh'
+          ? '未发现与该病症特别相关的因素——请参考上方的“宜与忌”列表作为一般指导。'
+          : 'Nothing strongly relevant to this condition stood out \u2014 use the avoid/recommended lists above as general guidance.';
+        reasonsWrap.appendChild(li2);
+      }
+      result.appendChild(reasonsWrap);
+      result.classList.add('show');
+    }
+
+    function runCheck(){
+      lastQuery = normalize(input.value);
+      render();
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      runCheck();
+    });
+
+    box.__refresh = render;
+    box.__input = input;
+
+    return box;
+  }
+
+  function init(){
+    var views = document.querySelectorAll('.view[id^="view-"]:not(#view-home)');
+    var widgets = [];
+    views.forEach(function (view) {
+      var conditionId = view.id.replace('view-', '');
+      var foodsSection = view.querySelector('.record-body > .foods');
+      if (!foodsSection) return;
+      var widget = buildWidget(conditionId);
+      foodsSection.parentNode.insertBefore(widget, foodsSection.nextSibling);
+      widgets.push(widget);
+    });
+
+    /* keep placeholders + any visible result in sync with the language toggle */
+    var toggleBtn = document.getElementById('lang-toggle');
+    function syncLang(){
+      var lang = currentLang();
+      document.querySelectorAll('.checker-input[data-zh-placeholder]').forEach(function (el) {
+        el.setAttribute('placeholder', lang === 'zh' ? el.getAttribute('data-zh-placeholder') : (el.getAttribute('data-en-placeholder') || el.getAttribute('placeholder')));
+      });
+      widgets.forEach(function (w) { w.__refresh(); });
+    }
+    document.querySelectorAll('.checker-input[data-zh-placeholder]').forEach(function (el) {
+      if (!el.hasAttribute('data-en-placeholder')) el.setAttribute('data-en-placeholder', el.getAttribute('placeholder'));
+    });
+    if (toggleBtn) toggleBtn.addEventListener('click', function () { setTimeout(syncLang, 0); });
+  }
+
+  /* Run immediately (not on DOMContentLoaded): this script sits after all
+     .view markup in the document, so the elements we need already exist,
+     and we need our data-zh nodes registered before the language-toggle
+     script below caches its node list. */
+  init();
+})();
+
 
 /* ---------- language toggle (EN / 中文) ---------- */
 (function () {
